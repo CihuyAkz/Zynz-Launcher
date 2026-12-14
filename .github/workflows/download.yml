@@ -1,5 +1,5 @@
 
-name: MediaFire Preview to Repository
+name: MediaFire to Main Branch
 
 on:
   workflow_dispatch:
@@ -18,8 +18,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout Main Branch
         uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.REPO_TOKEN }}
+          fetch-depth: 0
+
+      - name: Check Branch
+        run: |
+          if [[ "$GITHUB_REF_NAME" != "main" ]]; then
+            echo "::error::Run this workflow on main branch."
+            exit 1
+          fi
 
       - name: Download MediaFire
         env:
@@ -40,32 +51,32 @@ jobs:
               sys.exit("Invalid MediaFire URL")
           ' "$DOWNLOAD_URL"
 
-          mkdir -p downloads
+          FILE="$RUNNER_TEMP/Zalith2_Zynz_v14_FINAL.zip"
 
           curl -fL \
             --retry 3 \
             --retry-all-errors \
             "$DOWNLOAD_URL" \
-            -o downloads/Zalith2_Zynz_v14_FINAL.zip
+            -o "$FILE"
 
-      - name: Verify ZIP
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Verify Original ZIP
         run: |
           set -euo pipefail
-
-          FILE="downloads/Zalith2_Zynz_v14_FINAL.zip"
 
           unzip -tq "$FILE"
 
           SIZE=$(stat -c%s "$FILE")
 
           if (( SIZE >= 2147483648 )); then
-            echo "File exceeds GitHub Release limit."
+            echo "::error::File exceeds preview asset limit."
             exit 1
           fi
 
-      - name: Upload Preview Release
+      - name: Create Temporary Preview
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
         run: |
           set -euo pipefail
 
@@ -74,64 +85,121 @@ jobs:
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
 
           gh release create "$TAG" \
-            downloads/Zalith2_Zynz_v14_FINAL.zip \
+            "$FILE" \
             --title "PREVIEW - Zalith2 Zynz v14" \
-            --notes "Temporary preview before publishing." \
+            --notes "Temporary preview before repository upload." \
             --prerelease \
-            --latest=false \
-            --target "$GITHUB_SHA"
+            --target main
 
-      - name: Verify Release Asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-
-          gh release view "$RELEASE_TAG" \
-            --json assets \
-            --jq '.assets | any(.name == "Zalith2_Zynz_v14_FINAL.zip")' \
-            | grep -qx true
-
-          echo "Preview asset verified."
-
-      - name: Publish Final Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-
-          gh release edit "$RELEASE_TAG" \
-            --prerelease=false \
-            --latest=true \
-            --title "Zalith2 Zynz v14 FINAL" \
-            --notes "Verified MediaFire download."
-
-      - name: Add Download Link to Repository
+      - name: Split ZIP into Parts
         run: |
           set -euo pipefail
 
           mkdir -p downloads
 
-          cat > downloads/README.md <<EOF
+          PREFIX="downloads/Zalith2_Zynz_v14_FINAL.part-"
+
+          rm -f "${PREFIX}"*.zip
+
+          split \
+            -b 90M \
+            -d \
+            -a 2 \
+            --additional-suffix=.zip \
+            "$FILE" "$PREFIX"
+
+          echo "Generated parts:"
+          ls -lh "${PREFIX}"*.zip
+
+          sha256sum "$FILE" | \
+            awk '{print $1 "  Zalith2_Zynz_v14_FINAL.zip"}' \
+            > downloads/Zalith2_Zynz_v14_FINAL.zip.sha256
+
+      - name: Create Restore Script
+        run: |
+          set -euo pipefail
+
+          cat > downloads/restore.sh <<'SCRIPT'
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+          OUTPUT="$DIR/Zalith2_Zynz_v14_FINAL.zip"
+
+          PARTS=("$DIR"/Zalith2_Zynz_v14_FINAL.part-*.zip)
+
+          if [[ ! -f "${PARTS[0]}" ]]; then
+            echo "No ZIP parts found."
+            exit 1
+          fi
+
+          cat "${PARTS[@]}" > "$OUTPUT"
+
+          cd "$DIR"
+
+          sha256sum -c Zalith2_Zynz_v14_FINAL.zip.sha256
+
+          echo "ZIP successfully restored!"
+          SCRIPT
+
+          chmod +x downloads/restore.sh
+
+          cat > downloads/README.md <<'README'
           # Zalith2 Zynz v14 FINAL
 
-          Download the ZIP file from GitHub Releases.
+          Original ZIP is split into multiple parts.
 
-          [Download Zalith2_Zynz_v14_FINAL.zip](https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/Zalith2_Zynz_v14_FINAL.zip)
-          EOF
+          ## Restore ZIP
+
+          Run:
+
+          ```bash
+          bash downloads/restore.sh
+          ```
+
+          The original ZIP will be reconstructed and verified.
+          README
+
+          touch downloads/.gitignore
+
+          grep -qxF '/Zalith2_Zynz_v14_FINAL.zip' \
+            downloads/.gitignore || \
+            echo '/Zalith2_Zynz_v14_FINAL.zip' \
+            >> downloads/.gitignore
+
+      - name: Push Parts to Main
+        env:
+          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
+        run: |
+          set -euo pipefail
 
           git config user.name "github-actions[bot]"
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add downloads/README.md
+          git add -A downloads/
 
           if ! git diff --cached --quiet; then
-            git commit -m "Add Zalith2 v14 download link"
+            git commit -m "Add Zalith2 Zynz v14 to main"
 
-            git pull --rebase origin "$GITHUB_REF_NAME"
+            git pull --rebase origin main
 
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git push origin HEAD:main
           else
-            echo "Download link is already up to date."
+            echo "No repository changes."
           fi
+
+      - name: Delete Temporary Preview
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          gh release delete "$RELEASE_TAG" \
+            --cleanup-tag \
+            --yes
+
+          echo "Temporary preview deleted."
+          echo "All ZIP parts uploaded to main."
