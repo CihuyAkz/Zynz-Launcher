@@ -1,55 +1,132 @@
 
-name: Download External File
+name: MediaFire Preview and Repository Upload
 
 on:
   workflow_dispatch:
     inputs:
       download_url:
-        description: "Direct download URL"
+        description: "MediaFire Direct Download URL"
         required: true
         type: string
+        default: "https://download1346.mediafire.com/jdce2hjenmxgewqLt5T6k3qVCQLpPuZwuQ_14Bbe4JkgF0Ayjt_9VofaqPYVWzouNkN6acP3ly7HvwtcOQn6Vyq0IpdOaZg9axQ5aQugGqjXewFnq06uWQ82FyTlhXVpbbW9rOT26KPnAPGC00_mTgkNnk-JzwbbRVYHqI16ioTF/fpb3vk2n6ov3wtg/Zalith2_Zynz_v14_FINAL.zip"
 
 permissions:
   contents: write
 
 jobs:
-  download:
+  upload:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Download file
+      - name: Install Git LFS
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y git-lfs
+          git lfs install
+
+      - name: Download MediaFire
         env:
           DOWNLOAD_URL: ${{ inputs.download_url }}
         run: |
           set -euo pipefail
 
-          if [[ "$DOWNLOAD_URL" != https://* ]]; then
-            echo "Only HTTPS URLs are allowed."
-            exit 1
-          fi
+          python3 -c '
+          import sys
+          from urllib.parse import urlparse
+
+          u = urlparse(sys.argv[1])
+          h = u.hostname or ""
+
+          if u.scheme != "https" or not (
+              h == "mediafire.com" or h.endswith(".mediafire.com")
+          ):
+              sys.exit("Invalid MediaFire URL")
+          ' "$DOWNLOAD_URL"
 
           mkdir -p downloads
 
-          curl -fL --retry 3 \
+          curl -fL \
+            --retry 3 \
+            --retry-all-errors \
             "$DOWNLOAD_URL" \
-            -o downloads/external-file
+            -o downloads/Zalith2_Zynz_v14_FINAL.zip
 
-          test -s downloads/external-file
-
-      - name: Commit and push
+      - name: Verify Download
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          set -euo pipefail
 
-          git add downloads/external-file
+          FILE="downloads/Zalith2_Zynz_v14_FINAL.zip"
 
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
+          if ! unzip -tq "$FILE"; then
+            echo "::error::Invalid ZIP file"
+            exit 1
           fi
 
-          git commit -m "Download external file"
-          git push
+          SIZE=$(stat -c%s "$FILE")
+
+          if (( SIZE >= 2147483648 )); then
+            echo "::error::File exceeds GitHub LFS limit"
+            exit 1
+          fi
+
+      - name: Upload Temporary Preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          TAG="preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          echo "$TAG" > preview-tag.txt
+
+          gh release create "$TAG" \
+            downloads/Zalith2_Zynz_v14_FINAL.zip \
+            --title "PREVIEW - Zalith2 Zynz v14" \
+            --notes "Temporary preview before repository upload." \
+            --prerelease \
+            --target "$GITHUB_SHA"
+
+      - name: Upload to Repository using LFS
+        run: |
+          set -euo pipefail
+
+          FILE="downloads/Zalith2_Zynz_v14_FINAL.zip"
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git lfs track "downloads/Zalith2_Zynz_v14_FINAL.zip"
+
+          git add .gitattributes "$FILE"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Zalith2 Zynz v14 via Git LFS"
+
+            git pull --rebase origin "$GITHUB_REF_NAME"
+
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "File is already up to date."
+          fi
+
+      - name: Remove Temporary Preview
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          TAG=$(cat preview-tag.txt)
+
+          gh release delete "$TAG" \
+            --cleanup-tag \
+            --yes
+
+          echo "Preview successfully removed."
+          echo "Repository upload completed."
