@@ -1,5 +1,5 @@
 
-name: MediaFire Preview and Repository Upload
+name: MediaFire Preview to Repository
 
 on:
   workflow_dispatch:
@@ -20,14 +20,6 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install Git LFS
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y git-lfs
-          git lfs install
 
       - name: Download MediaFire
         env:
@@ -56,25 +48,22 @@ jobs:
             "$DOWNLOAD_URL" \
             -o downloads/Zalith2_Zynz_v14_FINAL.zip
 
-      - name: Verify Download
+      - name: Verify ZIP
         run: |
           set -euo pipefail
 
           FILE="downloads/Zalith2_Zynz_v14_FINAL.zip"
 
-          if ! unzip -tq "$FILE"; then
-            echo "::error::Invalid ZIP file"
-            exit 1
-          fi
+          unzip -tq "$FILE"
 
           SIZE=$(stat -c%s "$FILE")
 
           if (( SIZE >= 2147483648 )); then
-            echo "::error::File exceeds GitHub LFS limit"
+            echo "File exceeds GitHub Release limit."
             exit 1
           fi
 
-      - name: Upload Temporary Preview
+      - name: Upload Preview Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -82,51 +71,67 @@ jobs:
 
           TAG="preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
-          echo "$TAG" > preview-tag.txt
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
 
           gh release create "$TAG" \
             downloads/Zalith2_Zynz_v14_FINAL.zip \
             --title "PREVIEW - Zalith2 Zynz v14" \
-            --notes "Temporary preview before repository upload." \
+            --notes "Temporary preview before publishing." \
             --prerelease \
+            --latest=false \
             --target "$GITHUB_SHA"
 
-      - name: Upload to Repository using LFS
-        run: |
-          set -euo pipefail
-
-          FILE="downloads/Zalith2_Zynz_v14_FINAL.zip"
-
-          git config user.name "github-actions[bot]"
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git lfs track "downloads/Zalith2_Zynz_v14_FINAL.zip"
-
-          git add .gitattributes "$FILE"
-
-          if ! git diff --cached --quiet; then
-            git commit -m "Add Zalith2 Zynz v14 via Git LFS"
-
-            git pull --rebase origin "$GITHUB_REF_NAME"
-
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          else
-            echo "File is already up to date."
-          fi
-
-      - name: Remove Temporary Preview
-        if: success()
+      - name: Verify Release Asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
-          TAG=$(cat preview-tag.txt)
+          gh release view "$RELEASE_TAG" \
+            --json assets \
+            --jq '.assets | any(.name == "Zalith2_Zynz_v14_FINAL.zip")' \
+            | grep -qx true
 
-          gh release delete "$TAG" \
-            --cleanup-tag \
-            --yes
+          echo "Preview asset verified."
 
-          echo "Preview successfully removed."
-          echo "Repository upload completed."
+      - name: Publish Final Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          gh release edit "$RELEASE_TAG" \
+            --prerelease=false \
+            --latest=true \
+            --title "Zalith2 Zynz v14 FINAL" \
+            --notes "Verified MediaFire download."
+
+      - name: Add Download Link to Repository
+        run: |
+          set -euo pipefail
+
+          mkdir -p downloads
+
+          cat > downloads/README.md <<EOF
+          # Zalith2 Zynz v14 FINAL
+
+          Download the ZIP file from GitHub Releases.
+
+          [Download Zalith2_Zynz_v14_FINAL.zip](https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/Zalith2_Zynz_v14_FINAL.zip)
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add downloads/README.md
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Zalith2 v14 download link"
+
+            git pull --rebase origin "$GITHUB_REF_NAME"
+
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Download link is already up to date."
+          fi
