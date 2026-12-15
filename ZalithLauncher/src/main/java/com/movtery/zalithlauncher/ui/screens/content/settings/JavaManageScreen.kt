@@ -63,6 +63,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ZLApplication
 import com.movtery.zalithlauncher.context.getFileName
+import com.movtery.zalithlauncher.components.jre.Jre
+import com.movtery.zalithlauncher.game.multirt.JreDownloadManager
+import com.movtery.zalithlauncher.ui.components.AppAlertDialog
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.launch.executeJarWithUri
@@ -129,6 +132,7 @@ fun JavaManageScreen(
         var showSelectRuntimeDialog by remember { mutableStateOf(false) }
         var selectedRuntimeForJar by remember { mutableStateOf<Runtime?>(null) }
         var launchJarPicker by remember { mutableStateOf<(() -> Unit)?>(null) }
+        var showDownloadDialog by remember { mutableStateOf(false) }
 
         RuntimeOperation(
             runtimeOperation = runtimeOperation,
@@ -153,6 +157,36 @@ fun JavaManageScreen(
             )
         }
 
+        if (showDownloadDialog) {
+            DownloadJavaDialog(
+                installedNames = runtimes.map { it.name }.toSet(),
+                onDismissRequest = { showDownloadDialog = false },
+                onDownload = { jre ->
+                    TaskSystem.submitTask(
+                        Task.runTask(
+                            id = jre.jreName,
+                            dispatcher = Dispatchers.IO,
+                            task = { task ->
+                                JreDownloadManager.ensureInstalled(context, jre) { progress, message ->
+                                    task.updateProgress(progress)
+                                    task.updateMessage(androidText(message))
+                                }
+                            },
+                            onError = {
+                                submitError(
+                                    ErrorViewModel.ThrowableMessage(
+                                        title = androidText(R.string.jre_download_failed_title),
+                                        message = androidText(it.getMessageOrToString())
+                                    )
+                                )
+                            },
+                            onFinally = { runtimes = getRuntimes(true) }
+                        )
+                    )
+                }
+            )
+        }
+
         SettingsCard(
             modifier = Modifier
                 .fillMaxSize()
@@ -172,6 +206,12 @@ fun JavaManageScreen(
                         painter = painterResource(R.drawable.ic_refresh),
                         contentDescription = stringResource(R.string.generic_refresh),
                         text = stringResource(R.string.generic_refresh),
+                    )
+                    IconTextButton(
+                        onClick = { showDownloadDialog = true },
+                        painter = painterResource(R.drawable.ic_download),
+                        contentDescription = stringResource(R.string.jre_download_button),
+                        text = stringResource(R.string.jre_download_button),
                     )
                     ImportMultipleFileButton(
                         extension = "xz",
@@ -517,4 +557,58 @@ private fun SelectJavaRuntimeDialog(
             }
         }
     }
+}
+
+/** Daftar Java internal yang bisa diunduh / sudah terpasang. */
+@Composable
+private fun DownloadJavaDialog(
+    installedNames: Set<String>,
+    onDismissRequest: () -> Unit,
+    onDownload: (Jre) -> Unit
+) {
+    AppAlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = {
+            Text(
+                text = stringResource(R.string.jre_download_dialog_title),
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.jre_download_dialog_message),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Jre.entries.forEach { jre ->
+                    val installed = jre.jreName in installedNames
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.jre_download_item, jre.majorVersion),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        if (installed) {
+                            Text(
+                                text = stringResource(R.string.jre_download_item_installed),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        } else {
+                            Button(onClick = { onDownload(jre) }) {
+                                Text(text = stringResource(R.string.jre_download_item_download))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismissRequest) {
+                Text(text = stringResource(R.string.generic_close))
+            }
+        }
+    )
 }

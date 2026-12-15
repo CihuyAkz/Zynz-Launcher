@@ -31,6 +31,7 @@ data class ColorTheme(
 )
 
 enum class ColorThemeType {
+    ZYNZ,
     DYNAMIC,
     EMBERMIRE,
     VELVET_ROSE,

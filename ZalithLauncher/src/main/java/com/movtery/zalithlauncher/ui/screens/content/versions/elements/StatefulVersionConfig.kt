@@ -41,6 +41,7 @@ class StatefulVersionConfig(private val config: VersionConfig) {
     var graphicsApi by mutableStateOf(config.graphicsApi)
     var control by mutableStateOf(config.control)
     var customInfo by mutableStateOf(config.customInfo)
+    var customPath by mutableStateOf(config.customPath)
     var serverIp by mutableStateOf(config.serverIp)
     var ramAllocation by mutableIntStateOf(config.ramAllocation)
     var touchVibrateKind by mutableStateOf(config.touchVibrateKind)
@@ -51,7 +52,6 @@ class StatefulVersionConfig(private val config: VersionConfig) {
      */
     fun pack(): VersionConfig = VersionConfig(versionPath).also { packed ->
         packInto(packed)
-        packed.customPath = config.customPath
         packed.versionSummary = config.versionSummary
     }
 
@@ -72,6 +72,8 @@ class StatefulVersionConfig(private val config: VersionConfig) {
         target.graphicsApi = graphicsApi
         target.control = control
         target.customInfo = customInfo
+        // Folder game custom: hanya path absolut yang valid yang disimpan, selain itu kosong (= folder default)
+        target.customPath = customPath.trim().takeIf { isValidCustomGameDir(it) } ?: ""
         target.serverIp = serverIp
         target.ramAllocation = ramAllocation
         target.touchVibrateKind = touchVibrateKind
@@ -82,4 +84,14 @@ class StatefulVersionConfig(private val config: VersionConfig) {
      * @return 托管字段自创建以来是否被修改过
      */
     fun isModified(): Boolean = config.isModified(pack())
+}
+
+/**
+ * Validasi folder game custom untuk instance.
+ * Harus path absolut dan bukan root penyimpanan (atau induknya).
+ */
+fun isValidCustomGameDir(path: String): Boolean {
+    if (path.isBlank()) return false
+    if (!path.startsWith("/")) return false
+    return !com.movtery.zalithlauncher.game.path.GamePathManager.isForbiddenGamePath(path)
 }

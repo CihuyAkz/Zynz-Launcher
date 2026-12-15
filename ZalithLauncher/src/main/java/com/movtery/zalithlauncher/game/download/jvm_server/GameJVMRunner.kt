@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.game.download.jvm_server
 
 import android.content.Intent
+import com.movtery.zalithlauncher.game.multirt.JreDownloadManager
 import com.movtery.zalithlauncher.components.jre.Jre
 import com.movtery.zalithlauncher.context.GlobalContext
 import com.movtery.zalithlauncher.coroutine.TaskLogOutput
@@ -74,6 +75,16 @@ suspend fun runJvmRetryRuntimes(
     waitForJvmExclusiveProcessesStopped(logId)
 
     start()
+
+    // Java internal tidak dibundel: unduh bila belum ada (progres ke log tugas, tiap ~10%)
+    var lastStep = -1
+    JreDownloadManager.ensureInstalled(GlobalContext, jre) { progress, message ->
+        val step = if (progress < 0f) -2 else (progress * 10).toInt()
+        if (step != lastStep) {
+            lastStep = step
+            logOutput?.appendLine(message)
+        }
+    }
 
     val finalArgs = prefixArgs(jre)?.let {
         "$it $jvmArgs"

@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.MarqueeText
@@ -63,9 +64,12 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.GamepadSettingsScr
 import com.movtery.zalithlauncher.ui.screens.content.settings.JavaManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.settings.LauncherSettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.settings.RendererSettingsScreen
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSettingsHeading
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSettingsSidebar
 import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
@@ -82,6 +86,34 @@ fun SettingsScreen(
         screenKey = key,
         currentKey = backStackViewModel.mainScreen.currentKey
     ) { isVisible ->
+
+        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+            //Zynz: sidebar kategori + judul kategori; isi tiap kategori tetap layar asli
+            Row(modifier = Modifier.fillMaxSize()) {
+                val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
+                ZynzSettingsSidebar(
+                    selected = backStackViewModel.settingsScreen.currentKey,
+                    onSelect = { settingKey -> key.backStack.navigateOnce(settingKey) },
+                    modifier = Modifier.animated(zynzCtx, from = AnimatedDirection.Left),
+                )
+                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    ZynzSettingsHeading(selected = backStackViewModel.settingsScreen.currentKey)
+                    NavigationUI(
+                        key = key,
+                        mainScreenKey = backStackViewModel.mainScreen.currentKey,
+                        settingsScreenKey = backStackViewModel.settingsScreen.currentKey,
+                        onCurrentKeyChange = { newKey ->
+                            backStackViewModel.settingsScreen.currentKey = newKey
+                        },
+                        openLicenseScreen = openLicenseScreen,
+                        eventViewModel = eventViewModel,
+                        submitError = submitError,
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                    )
+                }
+            }
+            return@BaseScreen
+        }
 
         Row(modifier = Modifier.fillMaxSize()) {
             TabMenu(

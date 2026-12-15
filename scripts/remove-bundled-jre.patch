@@ -1,0 +1,23 @@
+diff --git a/scripts/remove-bundled-jre.sh b/scripts/remove-bundled-jre.sh
+deleted file mode 100644
+index 885c2bdc9170cccb206418a5f9c9e9ad042e1bd9..0000000
+--- a/scripts/remove-bundled-jre.sh
++++ /dev/null
+@@ -1,17 +0,0 @@
+-#!/usr/bin/env bash
+-# Hapus JRE yang dibundel dari source (ukuran ~150 MB). JRE kini diunduh saat dibutuhkan
+-# lewat JreDownloadManager. runtimes/jna TIDAK dihapus (kecil dan tetap dibundel).
+-set -euo pipefail
+-cd "$(dirname "$0")/.."
+-for v in jre-8 jre-17 jre-21 jre-25; do
+-  d="ZalithLauncher/src/main/assets/runtimes/$v"
+-  if [ -d "$d" ]; then
+-    if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git ls-files --error-unmatch "$d" >/dev/null 2>&1; then
+-      git rm -r -q "$d"
+-    else
+-      rm -rf "$d"
+-    fi
+-    echo "removed $d"
+-  fi
+-done
+-echo "done. runtimes left:"; ls ZalithLauncher/src/main/assets/runtimes

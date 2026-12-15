@@ -69,6 +69,18 @@ data class Account(
 
     fun getCapeFile() = File(PathManager.DIR_ACCOUNT_CAPE, "$uniqueUUID.png")
 
+    /**
+     * Override jubah LOKAL (Zynz): hanya tersimpan di perangkat ini, tidak pernah diunggah ke akun.
+     * Terpisah dari [getCapeFile] yang merupakan cache jubah asli akun.
+     */
+    fun getLocalCapeFile() = File(PathManager.DIR_ACCOUNT_CAPE, "${uniqueUUID}_local.png")
+
+    val hasLocalCapeFile: Boolean
+        get() = getLocalCapeFile().exists()
+
+    /** Jubah yang dipakai untuk pratinjau: override lokal bila ada, jika tidak jubah akun. */
+    fun getEffectiveCapeFile(): File = getLocalCapeFile().takeIf { it.exists() } ?: getCapeFile()
+
     private fun getTempSkinFile() = File(PathManager.DIR_CACHE, "account_skin_${uniqueUUID}.tmp.png")
     private fun getTempCapeFile() = File(PathManager.DIR_CACHE, "account_cape_${uniqueUUID}.tmp.png")
 

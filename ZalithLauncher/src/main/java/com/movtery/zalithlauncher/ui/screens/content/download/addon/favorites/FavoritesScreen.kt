@@ -94,6 +94,8 @@ import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.FilterListLayout
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.FilterSelectionMode
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogPageHeader
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.viewmodel.backgroundVisible
@@ -210,15 +212,28 @@ fun FavoritesScreen(
 
         Row(modifier = Modifier.fillMaxSize()) {
             val ctx = rememberAnimatedContext(isVisible = isVisible)
-            FavoritesContent(
+            Column(
                 modifier = Modifier
                     .fillMaxHeight()
                     .weight(7f)
-                    .animated(ctx),
-                viewModel = viewModel,
-                swapToDownload = swapToDownload,
-                onQuickDownload = onQuickDownload
-            )
+                    .animated(ctx)
+            ) {
+                if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                    ZynzCatalogPageHeader(
+                        eyebrow = R.string.zynz_catalog_fav_eyebrow,
+                        title = R.string.zynz_catalog_fav_title,
+                        summary = R.string.zynz_catalog_fav_summary,
+                    )
+                }
+                FavoritesContent(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    viewModel = viewModel,
+                    swapToDownload = swapToDownload,
+                    onQuickDownload = onQuickDownload
+                )
+            }
 
             val ctxX = rememberAnimatedContext(isVisible = isVisible)
             FavoritesFilter(

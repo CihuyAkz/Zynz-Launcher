@@ -81,7 +81,10 @@ import com.movtery.zalithlauncher.ui.components.SimpleListDialog
 import com.movtery.zalithlauncher.ui.components.SimpleListItem
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzAccountScreen
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.screens.content.elements.AccountItem
 import com.movtery.zalithlauncher.ui.screens.content.elements.AccountOperation
 import com.movtery.zalithlauncher.ui.screens.content.elements.AccountSkinOperation
@@ -221,7 +224,53 @@ private fun AccountManageContent(
     operationUiState: AccountManageViewModel.OperationUiState,
     actions: AccountActions,
 ) {
-    Row(
+    if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+        // Tema Zynz: layout Account hasil konversi; semua aksi memakai ViewModel yang sama
+        val context = LocalContext.current
+        ZynzAccountScreen(
+            accounts = profileUiState.accounts,
+            currentAccount = profileUiState.currentAccount,
+            authServers = profileUiState.authServers,
+            onSelect = { AccountsManager.setCurrentAccount(it) },
+            onRefresh = { actions.onIntent(AccountManageIntent.RefreshAccount(it)) },
+            onChangeSkin = { account ->
+                if (!account.isAuthServerAccount()) {
+                    actions.onIntent(
+                        AccountManageIntent.UpdateAccountSkinOp(AccountSkinOperation.ChangeSkin(account))
+                    )
+                }
+            },
+            onCopyUuid = { copyText(COPY_LABEL_ACCOUNT_UUID, it.profileId, context, true) },
+            onDelete = {
+                actions.onIntent(AccountManageIntent.UpdateAccountOp(AccountOperation.Delete(it)))
+            },
+            onMicrosoftLogin = {
+                if (!isMicrosoftLogging()) {
+                    actions.onIntent(AccountManageIntent.UpdateMicrosoftLoginOp(MicrosoftLoginOperation.Tip))
+                }
+            },
+            onOfflineLogin = {
+                actions.onIntent(AccountManageIntent.UpdateLocalLoginOp(LocalLoginOperation.Edit))
+            },
+            onAuthServerLogin = {
+                actions.onIntent(AccountManageIntent.UpdateOtherLoginOp(OtherLoginOperation.OnLogin(it)))
+            },
+            onAddAuthServer = {
+                actions.onIntent(AccountManageIntent.UpdateServerOp(ServerOperation.AddNew))
+            },
+            onDeleteAuthServer = {
+                actions.onIntent(AccountManageIntent.UpdateServerOp(ServerOperation.Delete(it)))
+            },
+        )
+        // Dialog yang pada layout asli dirender di dalam AccountsLayout
+        AccountOperation(operationUiState.accountOp, actions)
+        AccountSkinOperation(
+            accountSkinOperation = operationUiState.accountSkinOp,
+            skinDialogState = operationUiState.accountSkinDialogState,
+            accountCapes = profileUiState.accountCapeOpMap,
+            actions = actions
+        )
+    } else Row(
         modifier = Modifier.fillMaxSize()
     ) {
         ActionsLayout(
@@ -278,7 +327,7 @@ private fun ActionsLayout(
         val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
         val armModel = currentAccount?.skinModelType?.toArmModel()
         val skinStamp = currentAccount?.getSkinFile()?.lastModified()
-        val capeStamp = currentAccount?.getCapeFile()?.lastModified()
+        val capeStamp = currentAccount?.getEffectiveCapeFile()?.lastModified()
         val skinBytes by produceState<ByteArray?>(
             null, currentAccount, refreshWardrobe, skinStamp, armModel
         ) {
@@ -289,7 +338,7 @@ private fun ActionsLayout(
         }
         val capeBytes by produceState<ByteArray?>(null, currentAccount, refreshWardrobe, capeStamp) {
             value = withContext(Dispatchers.IO) {
-                currentAccount?.getCapeFile()?.takeIf { it.exists() }
+                currentAccount?.getEffectiveCapeFile()?.takeIf { it.exists() }
                     ?.inputStream()?.use { it.readBytes() }
             }
         }

@@ -119,6 +119,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzInstallHeader
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzEmptyInstallations
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzInstallFootnote
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzVersionCard
 import kotlin.math.roundToInt
 
 private class VersionsScreenViewModel : ViewModel() {
@@ -547,8 +552,35 @@ private fun VersionsLayout(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         state = listState,
                     ) {
+                        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                            item(key = "zynz_install_header") {
+                                ZynzInstallHeader(onInstall = onInstall)
+                            }
+                        }
                         items(versions, key = { it.toString() }) { version ->
-                            VersionItemLayout(
+                            if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                                ZynzVersionCard(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .animateItem(),
+                                    version = version,
+                                    selected = version == currentVersion,
+                                    submitError = submitError,
+                                    onSelected = {
+                                        if (version == currentVersion) return@ZynzVersionCard
+                                        if (!VersionsManager.saveVersion(version)) {
+                                            //不允许选择无效版本
+                                            versionsOperation = VersionsOperation.InvalidDelete(version)
+                                        }
+                                    },
+                                    onSettingsClick = { navigateToVersions(version) },
+                                    onRenameClick = { versionsOperation = VersionsOperation.Rename(version) },
+                                    onCopyClick = { versionsOperation = VersionsOperation.Copy(version) },
+                                    onExportClick = { navigateToExport(version) },
+                                    onDeleteClick = { versionsOperation = VersionsOperation.Delete(version) },
+                                    onPinned = onVersionPinned
+                                )
+                            } else VersionItemLayout(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .animateItem(),
@@ -572,6 +604,30 @@ private fun VersionsLayout(
                                 onPinned = onVersionPinned
                             )
                         }
+                        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                            item(key = "zynz_install_footnote") {
+                                ZynzInstallFootnote()
+                            }
+                        }
+                    }
+                } else if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                    //Zynz: header + state kosong, sehingga tombol NEW INSTALLATION tetap terlihat
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = 12.dp,
+                                top = with(density) {
+                                    (headerHeightPx + topAppBarState.heightOffset).coerceAtLeast(0f).toDp()
+                                },
+                                end = 12.dp,
+                                bottom = 12.dp
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ZynzInstallHeader(onInstall = onInstall)
+                        ZynzEmptyInstallations()
+                        ZynzInstallFootnote()
                     }
                 } else {
                     Box(modifier = Modifier.fillMaxSize()) {

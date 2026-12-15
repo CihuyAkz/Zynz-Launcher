@@ -43,6 +43,7 @@ import com.movtery.zalithlauncher.game.support.lwjgl3ify.patchLwjgl3ifyIfNeeded
 import com.movtery.zalithlauncher.game.version.download.BaseMinecraftDownloader
 import com.movtery.zalithlauncher.game.version.download.DownloadMode
 import com.movtery.zalithlauncher.game.version.download.MinecraftDownloader
+import com.movtery.zalithlauncher.game.multirt.LaunchRuntime
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.VersionInfoParser
@@ -255,6 +256,22 @@ class GameLaunchFlow(scope: CoroutineScope) {
                         onError = onError
                     )
                 )
+            }
+
+            //Java internal tidak lagi dibundel di APK: unduh bila belum terpasang
+            addTask(
+                icon = R.drawable.ic_assignment_filled,
+                title = androidText(R.string.jre_download_prepare),
+                dispatcher = Dispatchers.IO
+            ) { task ->
+                LaunchRuntime.ensureForLaunch(
+                    context = context,
+                    version = version,
+                    manifestJavaMajor = launchManifest?.javaVersion?.majorVersion
+                ) { progress, message ->
+                    task.updateProgress(progress)
+                    task.updateMessage(androidText(message))
+                }
             }
 
             //启动游戏

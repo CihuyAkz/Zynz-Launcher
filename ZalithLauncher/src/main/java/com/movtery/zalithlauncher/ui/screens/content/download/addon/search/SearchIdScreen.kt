@@ -69,6 +69,9 @@ import com.movtery.zalithlauncher.game.download.addon.platform.isAllNull
 import com.movtery.zalithlauncher.game.download.addon.quick.toQuickDownloadRequest
 import com.movtery.zalithlauncher.game.download.addon.utils.getMcMod
 import com.movtery.zalithlauncher.game.download.addon.utils.getMcmodTitle
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogPageHeader
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.base.BaseScreen
@@ -207,8 +210,16 @@ fun SearchIdScreen(
         Triple(NormalNavKey.SearchId, downloadScreenKey, false)
     ) { isVisible ->
         val viewModel = rememberSearchIdViewModel()
+        Column(modifier = Modifier.fillMaxSize()) {
+        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+            ZynzCatalogPageHeader(
+                eyebrow = R.string.zynz_catalog_id_eyebrow,
+                title = R.string.zynz_catalog_id_title,
+                summary = R.string.zynz_catalog_id_summary,
+            )
+        }
         Content(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth().weight(1f),
             isVisible = isVisible,
             onSearch = { viewModel.search() },
             onView = { platform, classes, id, iconUrl ->
@@ -227,6 +238,7 @@ fun SearchIdScreen(
             searchPlatform = viewModel.platform,
             onPlatformChange = { viewModel.platform = it }
         )
+        }
     }
 }
 

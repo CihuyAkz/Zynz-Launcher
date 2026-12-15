@@ -18,6 +18,22 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings.layouts
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -79,12 +95,84 @@ private fun <E> BaseListSettingsCard(
     enabled: Boolean = true,
     itemListPadding: PaddingValues = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
     titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
-    summaryStyle: TextStyle = MaterialTheme.typography.labelSmall
+    summaryStyle: TextStyle = MaterialTheme.typography.labelSmall,
+    selectedText: String? = null
 ) {
     require(items.isNotEmpty()) { "Items list cannot be empty" }
 
     LaunchedEffect(enabled) {
         if (!enabled) onExpandChange(false)
+    }
+
+    //Zynz: pilihan tunggal tampil seperti <select> pada HTML (kolom nilai + ▾ di kanan, daftar muncul sebagai menu)
+    if (selectedText != null && LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+        SettingsCard(
+            modifier = modifier,
+            position = position,
+            outerShape = outerShape,
+            innerShape = innerShape
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(alpha = if (enabled) 1f else DisabledAlpha)
+                    .padding(all = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    TitleAndSummary(
+                        title = title,
+                        summary = summary,
+                        titleStyle = titleStyle,
+                        summaryStyle = summaryStyle
+                    )
+                }
+                trailingIcon?.let { trailing ->
+                    Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
+                }
+                Box {
+                    val fieldShape = RoundedCornerShape(4.dp)
+                    Row(
+                        modifier = Modifier
+                            .widthIn(min = 150.dp, max = 230.dp)
+                            .height(36.dp)
+                            .clip(fieldShape)
+                            .background(Color(0xE6272531))
+                            .border(
+                                BorderStroke(1.dp, if (expanded) Color(0xFF8BC86B) else Color(0x21FFFFFF)),
+                                fieldShape
+                            )
+                            .clickable(enabled = enabled) { onExpandChange(!expanded) }
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = selectedText,
+                            modifier = Modifier.weight(1f),
+                            color = Color(0xFFF3F0F7),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(text = "▾", color = Color(0xFFAAA6B4), fontSize = 12.sp)
+                    }
+                    DropdownMenu(
+                        expanded = expanded && enabled,
+                        onDismissRequest = { onExpandChange(false) },
+                        modifier = Modifier
+                            .widthIn(min = 260.dp)
+                            .heightIn(max = 360.dp)
+                            .background(Color(0xFF22212C))
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 6.dp)) {
+                            items.forEach { item -> itemLayout(item) }
+                        }
+                    }
+                }
+            }
+        }
+        return
     }
 
     SettingsCard(
@@ -237,7 +325,8 @@ fun <E> ListSettingsCard(
         enabled = enabled,
         itemListPadding = itemListPadding,
         titleStyle = titleStyle,
-        summaryStyle = summaryStyle
+        summaryStyle = summaryStyle,
+        selectedText = getItemText(selectedItem)
     )
 }
 

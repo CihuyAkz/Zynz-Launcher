@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings.layouts
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -32,12 +35,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.TitleAndSummary
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 
 /**
  * 根据卡片在UI组中的位置，选择不同的圆角形状
@@ -157,7 +164,13 @@ fun rememberSettingsCardShape(
     outerShape: Dp = 28.dp,
     innerShape: Dp = 4.dp
 ): Shape {
-    return remember(position, outerShape, innerShape) {
+    //Zynz: baris menyatu dalam satu kartu grup; hanya sudut luar grup yang membulat kecil (5dp), tanpa jarak bulat antar baris
+    val zynz = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ
+    val outer = if (zynz) 5.dp else outerShape
+    val inner = if (zynz) 0.dp else innerShape
+    return remember(position, outer, inner) {
+        val outerShape = outer
+        val innerShape = inner
         when (position) {
             CardPosition.Top -> RoundedCornerShape(
                 topStart = outerShape,
@@ -290,6 +303,19 @@ fun SettingsCardColumn(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+        //Zynz (.zynz-settings-group): bingkai tipis, sudut 5dp, garis pemisah 1dp antar baris
+        val shape = RoundedCornerShape(5.dp)
+        Column(
+            modifier = modifier
+                .clip(shape)
+                .background(Color(0x17FFFFFF))
+                .border(BorderStroke(1.dp, Color(0x17FFFFFF)), shape),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+            content = content
+        )
+        return
+    }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(2.dp),

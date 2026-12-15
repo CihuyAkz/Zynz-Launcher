@@ -134,6 +134,9 @@ import com.movtery.zalithlauncher.game.account.yggdrasil.findUsing
 import com.movtery.zalithlauncher.game.account.yggdrasil.getFile
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.path.URL_MINECRAFT_PURCHASE
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSkinStudioDialog
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.AppDialog
@@ -1417,6 +1420,26 @@ fun ChangeSkinDialog(
     onApplyCape: (PlayerProfile.Cape) -> Unit,
     onFetchCapes: () -> Unit
 ) {
+    // Tema Zynz: tampilan "Skins & Capes Studio" bergaya Ore UI (alur dan callback sama)
+    if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+        ZynzSkinStudioDialog(
+            account = account,
+            availableCapes = availableCapes,
+            skinState = skinState,
+            onSkinStateChange = onSkinStateChange,
+            capeState = capeState,
+            onCapeStateChange = onCapeStateChange,
+            isImportingSkin = isImportingSkin,
+            onSkinPicked = onSkinPicked,
+            onDismissRequest = onDismissRequest,
+            onResetSkin = onResetSkin,
+            onApplySkin = onApplySkin,
+            onApplyCape = onApplyCape,
+            onFetchCapes = onFetchCapes,
+        )
+        return
+    }
+
     var showCapeSelector by remember { mutableStateOf(false) }
 
     var isFetchingCapes by remember { mutableStateOf(false) }
@@ -1857,7 +1880,7 @@ fun CapeListItem(
 
 private val avatarPaint = Paint().apply { isFilterBitmap = false }
 
-private fun getCapeAvatar(
+internal fun getCapeAvatar(
     cape: PlayerProfile.Cape,
     size: Dp,
     density: Density
@@ -1877,7 +1900,7 @@ private fun getCapeAvatar(
     return null
 }
 
-private fun getCapeAvatar(
+internal fun getCapeAvatar(
     cape: Bitmap,
     size: Dp,
     density: Density

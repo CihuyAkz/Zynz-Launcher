@@ -52,6 +52,9 @@ import com.movtery.zalithlauncher.game.download.jvm_server.isProcessStartRefused
 import com.movtery.zalithlauncher.game.version.download.DownloadFailedException
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.notification.NotificationManager
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCreateInstallationModal
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.components.AppAlertDialog
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.NotificationCheck
@@ -213,6 +216,27 @@ fun DownloadGameScreen(
         }
     )
 
+    val startInstall: (GameDownloadInfo) -> Unit = start@{ info ->
+        if (viewModel.installOperation !is GameInstallOperation.None) {
+            //不是待安装状态，拒绝此次安装
+            return@start
+        }
+        if (!NotificationManager.checkNotificationEnabled(context)) {
+            //警告通知权限
+            viewModel.installOperation = GameInstallOperation.WarningForNotification(info)
+        } else if (isUsingMobileData(context)) {
+            //警告正在使用流量
+            viewModel.installOperation = GameInstallOperation.WarningForMobileData(info)
+        } else {
+            viewModel.install(
+                context = context,
+                info = info,
+                onStart = { eventViewModel.sendKeepScreen(true) },
+                onStop = { eventViewModel.sendKeepScreen(false) }
+            )
+        }
+    }
+
     if (backStack.isNotEmpty()) {
         NestedNavDisplay(
             ownerKey = key,
@@ -228,6 +252,11 @@ fun DownloadGameScreen(
             popTransitionSpec = rememberTransitionSpec(),
             entryProvider = entryProvider {
                 entry<NormalNavKey.DownloadGame.SelectGameVersion> {
+                    if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                        //Zynz：单一弹窗 CREATE NEW INSTALLATION，沿用同一安装流程
+                        ZynzCreateInstallationModal(onCreate = startInstall)
+                        return@entry
+                    }
                     SelectGameVersionScreen(
                         host = SelectGameVersionHost.Download(
                             mainScreenKey = mainScreenKey,
@@ -252,32 +281,7 @@ fun DownloadGameScreen(
                         downloadGameScreenKey = downloadGameScreenKey,
                         key = key,
                         refreshErrorCheck = viewModel.versionNameErrorCheck
-                    ) { info ->
-                        if (viewModel.installOperation !is GameInstallOperation.None) {
-                            //不是待安装状态，拒绝此次安装
-                            return@DownloadGameWithAddonScreen
-                        }
-                        if (!NotificationManager.checkNotificationEnabled(context)) {
-                            //警告通知权限
-                            viewModel.installOperation = GameInstallOperation.WarningForNotification(info)
-                        } else {
-                            if (isUsingMobileData(context)) {
-                                //警告正在使用流量
-                                viewModel.installOperation = GameInstallOperation.WarningForMobileData(info)
-                            } else {
-                                viewModel.install(
-                                    context = context,
-                                    info = info,
-                                    onStart = {
-                                        eventViewModel.sendKeepScreen(true)
-                                    },
-                                    onStop = {
-                                        eventViewModel.sendKeepScreen(false)
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    ) { info -> startInstall(info) }
                 }
             }
         )

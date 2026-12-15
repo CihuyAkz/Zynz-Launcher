@@ -81,6 +81,8 @@ import com.movtery.guide.guideNode
 import com.movtery.petlib.PetAnimation
 import com.movtery.petlib.PetTapReaction
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzHomeScreen
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.getAccountTypeName
 import com.movtery.zalithlauncher.game.account.wardrobe.toArmModel
@@ -144,6 +146,29 @@ fun LauncherScreen(
         screenKey = NormalNavKey.LauncherMain,
         currentKey = backStackViewModel.mainScreen.currentKey
     ) { isVisible ->
+        // Tema Zynz: tampilkan layar Home hasil konversi dari Zynz Launcher UI
+        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+            ZynzHomeScreen(
+                onLaunchGame = onLaunchGame,
+                onQuickPlayServer = onQuickPlayServer,
+                toAccountManage = {
+                    backStackViewModel.mainScreen.navigateTo(
+                        screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
+                    )
+                },
+                toVersionManage = {
+                    backStackViewModel.mainScreen.removeAndNavigateTo(
+                        remove = NestedNavKey.VersionSettings::class,
+                        screenKey = NormalNavKey.VersionsManager
+                    )
+                },
+                toVersionSettings = {
+                    VersionsManager.currentVersion.value?.let { navigateToVersions(it) }
+                },
+            )
+            return@BaseScreen
+        }
+
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val dockedSide = LauncherSettings.launcherActionMenuSide.state
         val dragState = rememberActionMenuDragState(
@@ -524,7 +549,7 @@ private fun PetModelContent(
 
     val armModel = account?.skinModelType?.toArmModel()
     val skinStamp = account?.getSkinFile()?.lastModified()
-    val capeStamp = account?.getCapeFile()?.lastModified()
+    val capeStamp = account?.getEffectiveCapeFile()?.lastModified()
     val skinBytes by produceState<ByteArray?>(null, account, refreshWardrobe, skinStamp) {
         value = withContext(Dispatchers.IO) {
             account?.getSkinFile()?.takeIf { it.exists() }
@@ -533,7 +558,7 @@ private fun PetModelContent(
     }
     val capeBytes by produceState<ByteArray?>(null, account, refreshWardrobe, capeStamp) {
         value = withContext(Dispatchers.IO) {
-            account?.getCapeFile()?.takeIf { it.exists() }
+            account?.getEffectiveCapeFile()?.takeIf { it.exists() }
                 ?.inputStream()?.use { it.readBytes() }
         }
     }

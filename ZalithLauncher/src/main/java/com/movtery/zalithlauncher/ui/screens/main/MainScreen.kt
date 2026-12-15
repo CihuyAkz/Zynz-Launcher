@@ -33,6 +33,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import com.movtery.zalithlauncher.ui.theme.ZynzColors
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -343,7 +349,7 @@ private fun <E: TitledNavKey> TopBar(
                 if (parent == null) {
                     if (festivals.isEmpty()) {
                         Text(
-                            text = BuildKeys.LAUNCHER_IDENTIFIER,
+                            text = BuildKeys.LAUNCHER_NAME,
                             style = style,
                             softWrap = softWarp,
                             maxLines = maxLines
@@ -457,6 +463,37 @@ private fun TopBarRailItem(
     onClick: () -> Unit = {},
     textStyle: TextStyle = MaterialTheme.typography.labelMedium
 ) {
+    if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+        // Gaya top-nav Zynz: label selalu tampil, huruf besar, pil lime saat aktif
+        val shape = RoundedCornerShape(3.dp)
+        Row(
+            modifier = modifier
+                .clip(shape)
+                .background(if (selected) ZynzColors.Lime.copy(alpha = 0.16f) else Color.Transparent)
+                .border(
+                    BorderStroke(1.dp, if (selected) ZynzColors.Lime else ZynzColors.Line),
+                    shape
+                )
+                .clickable(onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                painter = painter,
+                contentDescription = text,
+                tint = if (selected) ZynzColors.Lime else ZynzColors.Muted
+            )
+            Text(
+                text = text.uppercase(),
+                style = textStyle,
+                color = if (selected) ZynzColors.Lime else ZynzColors.Muted,
+                maxLines = 1
+            )
+        }
+        return
+    }
     TextRailItem(
         modifier = modifier,
         onClick = onClick,

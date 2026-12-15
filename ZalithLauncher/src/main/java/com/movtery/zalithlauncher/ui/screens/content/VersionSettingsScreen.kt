@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.entryProvider
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.path.GamePathManager
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
@@ -278,7 +279,17 @@ private fun NavigationUI(
                         showToast = { text ->
                             eventViewModel.sendToast(text)
                         },
-                        submitError = submitError
+                        submitError = submitError,
+                        pickGameDir = { startPath, onSelected ->
+                            //Zynz: pilih folder game instance custom lewat file selector bawaan
+                            backScreenViewModel.mainScreen.backStack.navigateToFileSelector(
+                                startPath = startPath,
+                                selectFile = false,
+                                saveKey = key,
+                                canSelect = { !GamePathManager.isForbiddenGamePath(it) },
+                                onSelected = onSelected
+                            )
+                        }
                     )
                 }
                 entry<NormalNavKey.Versions.ModifyVersion> {

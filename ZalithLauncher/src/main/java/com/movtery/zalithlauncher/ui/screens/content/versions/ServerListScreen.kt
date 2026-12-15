@@ -59,6 +59,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.nonInteractiveScrollbar
@@ -106,6 +107,10 @@ import com.movtery.zalithlauncher.game.version.multiplayer.description.Component
 import com.movtery.zalithlauncher.game.version.multiplayer.description.ServerDescription
 import com.movtery.zalithlauncher.game.version.multiplayer.description.StringDescription
 import com.movtery.zalithlauncher.ui.base.BaseScreen
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzServersEmpty
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzServersHeading
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.components.AppDialog
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.EdgeDirection
@@ -540,6 +545,9 @@ fun ServerListScreen(
             paddingValues = PaddingValues()
         ) {
             Column (modifier = Modifier.fillMaxSize()) {
+                if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                    ZynzServersHeading(count = viewModel.servers.collectAsStateWithLifecycle().value?.size)
+                }
                 ServerListHeader(
                     searchName = viewModel.searchName,
                     onSearchNameChange = {
@@ -736,11 +744,15 @@ private fun ServerListBody(
         }
     } ?: run {
         //如果为null，则代表本身就没有存档可以展示
-        Box(modifier = Modifier.fillMaxSize()) {
-            ScalingLabel(
-                modifier = Modifier.align(Alignment.Center),
-                text = stringResource(R.string.servers_list_no_servers)
-            )
+        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+            ZynzServersEmpty()
+        } else {
+            Box(modifier = Modifier.fillMaxSize()) {
+                ScalingLabel(
+                    modifier = Modifier.align(Alignment.Center),
+                    text = stringResource(R.string.servers_list_no_servers)
+                )
+            }
         }
     }
 }
@@ -773,12 +785,15 @@ private fun ServerItem(
         onLoad()
     }
 
+    //Zynz (.server-card): sudut 5dp, latar rgba(44,42,55,.78), garis tipis
+    val zynz = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ
     Surface(
         modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
         onClick = onClick,
-        shape = shape,
-        color = itemColor,
+        shape = if (zynz) RoundedCornerShape(5.dp) else shape,
+        color = if (zynz) Color(0xC72C2A37) else itemColor,
         contentColor = itemContentColor,
+        border = if (zynz) BorderStroke(1.dp, Color(0x1CFFFFFF)) else null,
     ) {
         val alphaModifier = Modifier.alpha(0.7f)
 
@@ -792,7 +807,7 @@ private fun ServerItem(
             //服务器的图标
             ServerIcon(
                 modifier = Modifier
-                    .clip(shape = RoundedCornerShape(10.dp)),
+                    .clip(shape = RoundedCornerShape(if (zynz) 4.dp else 10.dp)),
                 server = item,
                 size = 64.dp,
             )

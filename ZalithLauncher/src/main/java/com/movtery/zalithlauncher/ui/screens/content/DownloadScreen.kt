@@ -47,6 +47,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.download.addon.favorites.FavoriteProjectsRepository
 import com.movtery.zalithlauncher.game.download.addon.platform.Platform
 import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.MarqueeText
@@ -67,6 +68,9 @@ import com.movtery.zalithlauncher.ui.screens.content.download.DownloadShadersScr
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.search.SearchIdScreen
 import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryIcon
 import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryItem
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogNav
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogSidebar
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
@@ -162,6 +166,37 @@ private fun TabMenu(
     backStack: NavBackStack<TitledNavKey>,
     backScreenViewModel: ScreenBackStackViewModel,
 ) {
+    if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+        //Zynz: sidebar BROWSE CATALOG, tujuan navigasi sama persis dengan daftar asli di bawah
+        val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
+        val zynzItems = listOf(
+            ZynzCatalogNav(backScreenViewModel.downloadGameScreen, "⌂", R.string.download_category_game,
+                { stringResource(R.string.zynz_catalog_tag_game) }),
+            ZynzCatalogNav(backScreenViewModel.downloadModScreen, "⌘", R.string.download_category_mod,
+                { stringResource(R.string.zynz_catalog_tag_mods) }, dividerBefore = true),
+            ZynzCatalogNav(backScreenViewModel.downloadModPackScreen, "▦", R.string.download_category_modpack,
+                { stringResource(R.string.zynz_catalog_tag_packs) }),
+            ZynzCatalogNav(backScreenViewModel.downloadResourcePackScreen, "▧", R.string.download_category_resource_pack,
+                { stringResource(R.string.zynz_catalog_tag_textures) }),
+            ZynzCatalogNav(backScreenViewModel.downloadShadersScreen, "✧", R.string.download_category_shaders,
+                { stringResource(R.string.zynz_catalog_tag_graphics) }),
+            ZynzCatalogNav(backScreenViewModel.downloadSavesScreen, "◉", R.string.download_category_saves,
+                { stringResource(R.string.zynz_catalog_tag_saves) }),
+            ZynzCatalogNav(backScreenViewModel.downloadFavoritesScreen, "♡", R.string.download_category_favorites,
+                { stringResource(R.string.zynz_catalog_tag_favorites, FavoriteProjectsRepository.projects.size) },
+                dividerBefore = true),
+            ZynzCatalogNav(NormalNavKey.SearchId, "#", R.string.download_category_by_id,
+                { stringResource(R.string.zynz_catalog_tag_id) }),
+        )
+        ZynzCatalogSidebar(
+            items = zynzItems,
+            selected = backScreenViewModel.downloadScreen.currentKey,
+            onSelect = { backStack.navigateOnce(it) },
+            modifier = modifier.animated(zynzCtx, from = AnimatedDirection.Left),
+        )
+        return
+    }
+
     val downloadsList = listOf(
         CategoryItem(backScreenViewModel.downloadGameScreen, { CategoryIcon(R.drawable.ic_sports_esports_outlined, R.string.download_category_game) }, R.string.download_category_game),
         CategoryItem(backScreenViewModel.downloadModPackScreen, { CategoryIcon(R.drawable.ic_package_2_outlined, R.string.download_category_modpack) }, R.string.download_category_modpack),

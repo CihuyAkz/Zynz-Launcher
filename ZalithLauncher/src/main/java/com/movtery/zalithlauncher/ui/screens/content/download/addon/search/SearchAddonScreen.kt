@@ -50,6 +50,7 @@ import com.movtery.zalithlauncher.game.version.mod.InstalledMod
 import com.movtery.zalithlauncher.game.versioninfo.MinecraftVersion
 import com.movtery.zalithlauncher.game.versioninfo.MinecraftVersions
 import com.movtery.zalithlauncher.game.versioninfo.popularVersions
+import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
 import com.movtery.zalithlauncher.ui.components.animated
@@ -60,6 +61,8 @@ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.Add
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ResultListLayout
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.SearchAddonState
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.SearchFilter
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogSearchLayout
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -299,6 +302,81 @@ fun SearchAddonScreen(
         Triple(parentScreenKey, parentCurrentKey, false),
         Triple(screenKey, currentKey, false)
     ) { isVisible ->
+        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+            //Zynz: grid kartu + toolbar filter, memakai view model dan alur pencarian yang sama
+            val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
+            val zynzVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
+            ZynzCatalogSearchLayout(
+                modifier = Modifier.animated(zynzCtx),
+                classes = platformClasses,
+                searchState = viewModel.searchResult,
+                platform = viewModel.searchPlatform,
+                enablePlatform = enablePlatform,
+                onPlatformChange = {
+                    viewModel.searchPlatform = it
+                    viewModel.researchWithFilter(
+                        viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
+                    )
+                    onPlatformChange(it)
+                },
+                searchName = viewModel.searchFilter.searchName,
+                onSearchNameChange = { viewModel.updateNameFilter(it) },
+                onSearch = { viewModel.resetSearch() },
+                gameVersion = viewModel.searchFilter.gameVersion,
+                onGameVersionChange = { viewModel.updateVersionFilter(it) },
+                versionSuggestions = zynzVersions,
+                sortField = viewModel.searchFilter.sortField,
+                onSortFieldChange = {
+                    viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it))
+                },
+                allCategories = categories,
+                categories = viewModel.searchFilter.categories,
+                onCategoriesChange = {
+                    viewModel.researchWithFilter(viewModel.searchFilter.copy(categories = it))
+                },
+                enableModLoader = enableModLoader,
+                modloaders = modloaders,
+                modloader = viewModel.searchFilter.modloader,
+                onModLoaderChange = {
+                    viewModel.researchWithFilter(viewModel.searchFilter.copy(modloader = it))
+                },
+                onResetFilters = {
+                    viewModel.researchWithFilter(PlatformSearchFilter())
+                },
+                onReload = { viewModel.search() },
+                onPreviousPage = { pageNumber ->
+                    previousPage(
+                        pageNumber = pageNumber,
+                        pages = viewModel.pages,
+                        index = viewModel.searchFilter.index,
+                        limit = viewModel.searchFilter.limit,
+                        onSuccess = { viewModel.searchResult = SearchAddonState.Success(it) },
+                        onSearch = { newIndex ->
+                            viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
+                            viewModel.search()
+                        }
+                    )
+                },
+                onNextPage = { pageNumber, isLastPage ->
+                    nextPage(
+                        pageNumber = pageNumber,
+                        isLastPage = isLastPage,
+                        pages = viewModel.pages,
+                        index = viewModel.searchFilter.index,
+                        limit = viewModel.searchFilter.limit,
+                        onSuccess = { viewModel.searchResult = SearchAddonState.Success(it) },
+                        onSearch = { newIndex ->
+                            viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
+                            viewModel.search()
+                        }
+                    )
+                },
+                swapToDownload = swapToDownload,
+                installedInfo = installedInfo,
+                onQuickDownload = onQuickDownload,
+                extraActions = extraFilter,
+            )
+        } else {
         Row {
             val resultCtx = rememberAnimatedContext(isVisible = isVisible)
             ResultListLayout(
@@ -415,6 +493,7 @@ fun SearchAddonScreen(
                 },
                 extraFilter = extraFilter
             )
+        }
         }
     }
 }

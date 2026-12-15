@@ -19,8 +19,11 @@
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
 import android.os.Build
+import android.os.Environment
 import android.os.Vibrator
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +62,7 @@ import com.movtery.zalithlauncher.game.version.installed.SettingState
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionConfig
 import com.movtery.zalithlauncher.setting.GameSettings
+import com.movtery.zalithlauncher.ui.screens.content.versions.elements.isValidCustomGameDir
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.setting.unit.getOrMin
@@ -88,6 +93,8 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.TextInputS
 import com.movtery.zalithlauncher.ui.screens.content.versions.elements.StatefulVersionConfig
 import com.movtery.zalithlauncher.ui.screens.content.versions.layouts.StatefulDropdownMenuFollowGlobal
 import com.movtery.zalithlauncher.ui.screens.content.versions.layouts.ToggleableIntSliderSettingsCard
+import com.movtery.zalithlauncher.ui.activities.MainActivity
+import com.movtery.zalithlauncher.utils.checkStoragePermissions
 import com.movtery.zalithlauncher.utils.device.VulkanCheckRequest
 import com.movtery.zalithlauncher.utils.device.checkVulkanSupport
 import com.movtery.zalithlauncher.utils.logging.Logger
@@ -114,7 +121,8 @@ fun VersionConfigScreen(
     backToMainScreen: () -> Unit,
     onCheckVulkan: (VulkanCheckRequest) -> Unit,
     showToast: (AndroidStringText) -> Unit,
-    submitError: (ErrorViewModel.ThrowableMessage) -> Unit
+    submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
+    pickGameDir: (startPath: String, onSelected: (String) -> Unit) -> Unit = { _, _ -> }
 ) {
     if (!version.isValid()) {
         backToMainScreen()
@@ -153,6 +161,17 @@ fun VersionConfigScreen(
                         .fillMaxWidth()
                         .animated(ctx),
                     stateful = stateful,
+                    pickGameDir = { startPath ->
+                        pickGameDir(startPath) { selected ->
+                            // Layar ini bisa keluar dari komposisi selama file selector terbuka,
+                            // jadi pilihan langsung ditulis ke config dan disimpan, bukan hanya ke state.
+                            stateful.customPath = selected
+                            if (isValidCustomGameDir(selected)) {
+                                config.customPath = selected
+                                saveConfigAsync(config, submitError)
+                            }
+                        }
+                    },
                 )
             }
 
@@ -192,8 +211,10 @@ fun VersionConfigScreen(
 @Composable
 private fun VersionConfigs(
     stateful: StatefulVersionConfig,
+    pickGameDir: (startPath: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     SettingsCardColumn(
         modifier = modifier
     ) {
@@ -212,6 +233,55 @@ private fun VersionConfigs(
             title = stringResource(R.string.versions_config_isolation_title),
             summary = stringResource(R.string.versions_config_isolation_summary)
         )
+
+        // Folder instance custom: hanya berlaku bila isolasi versi MATI (lihat Version.getGameDir)
+        val isolated = when (stateful.isolationType) {
+            SettingState.ENABLE -> true
+            SettingState.DISABLE -> false
+            else -> GameSettings.versionIsolation.getValue()
+        }
+        if (!isolated) {
+            val pathInvalid = stateful.customPath.isNotBlank() && !isValidCustomGameDir(stateful.customPath)
+            TextInputSettingsCard(
+                modifier = Modifier.fillMaxWidth(),
+                position = CardPosition.Middle,
+                value = stateful.customPath,
+                onValueChange = { stateful.customPath = it },
+                title = stringResource(R.string.versions_config_custom_path_title),
+                summary = stringResource(R.string.versions_config_custom_path_summary),
+                isError = pathInvalid,
+                label = {
+                    Text(text = stringResource(R.string.versions_config_custom_path_hint))
+                },
+                supportingText = if (pathInvalid) {
+                    { Text(text = stringResource(R.string.versions_config_custom_path_invalid)) }
+                } else null
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(
+                    onClick = {
+                        val activity = context as? MainActivity ?: return@TextButton
+                        val current = stateful.customPath.trim()
+                        val startPath = if (current.isNotEmpty() && java.io.File(current).isDirectory) {
+                            current
+                        } else {
+                            Environment.getExternalStorageDirectory().absolutePath
+                        }
+                        checkStoragePermissions(
+                            activity = activity,
+                            message = activity.getString(R.string.versions_manage_game_path_storage_permissions),
+                            messageSdk30 = activity.getString(R.string.versions_manage_game_path_storage_permissions_sdk30),
+                            hasPermission = { pickGameDir(startPath) }
+                        )
+                    }
+                ) {
+                    Text(text = stringResource(R.string.versions_config_custom_path_browse))
+                }
+            }
+        }
 
         StatefulDropdownMenuFollowGlobal(
             modifier = Modifier.fillMaxWidth(),
@@ -623,6 +693,8 @@ private fun saveConfigAsync(
 ) {
     configSaveScope.launch {
         runCatching {
+            // Buat folder game custom bila belum ada, supaya launch tidak gagal
+            if (config.customPath.isNotEmpty()) java.io.File(config.customPath).mkdirs()
             config.saveWithThrowable()
         }.onFailure { e ->
             Logger.error(TAG, "Failed to save version config!", e)
