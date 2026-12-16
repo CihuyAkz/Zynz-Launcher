@@ -500,6 +500,7 @@ private fun VersionsLayout(
 
             // 操作栏阴影跟随滚动线性过渡
             val listState = rememberLazyListState()
+            val isZynzTheme = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ
             val listScrolledFraction = remember(listState, headerTopPaddingPx) {
                 derivedStateOf {
                     if (listState.firstVisibleItemIndex > 0) 1f
@@ -552,13 +553,13 @@ private fun VersionsLayout(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         state = listState,
                     ) {
-                        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                        if (isZynzTheme) {
                             item(key = "zynz_install_header") {
                                 ZynzInstallHeader(onInstall = onInstall)
                             }
                         }
                         items(versions, key = { it.toString() }) { version ->
-                            if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                            if (isZynzTheme) {
                                 ZynzVersionCard(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -604,13 +605,13 @@ private fun VersionsLayout(
                                 onPinned = onVersionPinned
                             )
                         }
-                        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                        if (isZynzTheme) {
                             item(key = "zynz_install_footnote") {
                                 ZynzInstallFootnote()
                             }
                         }
                     }
-                } else if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                } else if (isZynzTheme) {
                     //Zynz: header + state kosong, sehingga tombol NEW INSTALLATION tetap terlihat
                     Column(
                         modifier = Modifier

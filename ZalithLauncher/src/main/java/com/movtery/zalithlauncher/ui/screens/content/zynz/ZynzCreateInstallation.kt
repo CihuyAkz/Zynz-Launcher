@@ -211,7 +211,7 @@ fun ZynzCreateInstallationModal(
 
     val emptyError = stringResource(R.string.generic_cannot_empty)
     val existsError = stringResource(R.string.versions_manage_install_exists)
-    val invalid = remember(name) { isFilenameInvalid(name) }
+    val invalid = isFilenameInvalid(name)
     val exists = remember(name) { name.isNotEmpty() && VersionsManager.isVersionExists(name, true) }
     val nameError = when {
         name.isEmpty() -> emptyError
