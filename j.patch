@@ -1,0 +1,2115 @@
+diff --git a/ZalithLauncher/build.gradle.kts b/ZalithLauncher/build.gradle.kts
+index b4dbdb4..2e47c33 100644
+--- a/ZalithLauncher/build.gradle.kts
++++ b/ZalithLauncher/build.gradle.kts
+@@ -233,8 +233,8 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId = zalithPackageName
+-        applicationIdSuffix = ".v2"
++        // namespace (paket kode) tetap zalithPackageName; yang berubah hanya ID aplikasi
++        applicationId = "com.cihuyakz.zynzlauncher.v1"
+         minSdk = 26
+         targetSdk = 34
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+@@ -255,7 +255,6 @@ android {
+         }
+         debug {
+             isMinifyEnabled = false
+-            applicationIdSuffix = ".debug"
+             versionNameSuffix = "-debug"
+             signingConfig = signingConfigs.getByName("debugBuild")
+         }
+diff --git a/ZalithLauncher/gradle.properties b/ZalithLauncher/gradle.properties
+index 94e38b7..99cd473 100644
+--- a/ZalithLauncher/gradle.properties
++++ b/ZalithLauncher/gradle.properties
+@@ -1,8 +1,8 @@
+ # launcher name & url
+-launcher_name=ZalithLauncher
++launcher_name=ZynzLauncher
+ launcher_app_name=Zynz Launcher
+ launcher_short_name=Zynz
+-url_home=https://github.com/ZalithLauncher/ZalithLauncher2
++url_home=https://github.com/CihuyAkz/Zynz-Launcher
+ 
+ # your OAuth client id
+ #oauth_client_id=xxx
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/PathManager.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/PathManager.kt
+index a77ecb6..b28872e 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/PathManager.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/PathManager.kt
+@@ -28,6 +28,9 @@ import java.io.File
+ 
+ private const val TAG = "PathManager"
+ 
++/** Nama folder data Zynz di penyimpanan internal (emulated/0). */
++private const val ZYNZ_DIR_NAME = ".Zynz"
++
+ class PathManager {
+     companion object {
+         lateinit var DIR_FILES_PRIVATE: File
+@@ -109,7 +112,10 @@ class PathManager {
+ 
+         fun ensureExternalFilesDir(context: Context) {
+             if (!::DIR_FILES_EXTERNAL.isInitialized) {
+-                DIR_FILES_EXTERNAL = context.getExternalFilesDir(null) ?: run {
++                // Zynz: semua data (instance/versi, assets Minecraft, control, log, dst.) disimpan di
++                // /storage/emulated/0/.Zynz/ . Jika izin "semua file" belum diberikan, memakai folder lama.
++                val zynzDir = File(Environment.getExternalStorageDirectory(), ZYNZ_DIR_NAME)
++                DIR_FILES_EXTERNAL = zynzDir.takeIf { it.ensureDirectorySilently() } ?: context.getExternalFilesDir(null) ?: run {
+                     // from FCL (commit 744156a)
+                     val externalDir = File(Environment.getExternalStorageDirectory(), "Android/data/${context.packageName}/files")
+                     if (externalDir.ensureDirectorySilently()) externalDir
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/UrlManager.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/UrlManager.kt
+index 7a45a77..64d2d71 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/UrlManager.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/path/UrlManager.kt
+@@ -50,11 +50,11 @@ const val URL_MCMOD: String = "https://www.mcmod.cn/"
+ const val URL_MINECRAFT_VERSION_REPOS: String = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+ const val URL_MINECRAFT_ASSETS_INDEX: String = "https://launchermeta.mojang.com/v1/packages"
+ const val URL_MINECRAFT_PURCHASE = "https://www.xbox.com/games/store/minecraft-java-bedrock-edition-for-pc/9nxp44l49shj"
+-const val URL_PROJECT: String = "https://github.com/ZalithLauncher/ZalithLauncher2"
++const val URL_PROJECT: String = "https://github.com/CihuyAkz/Zynz-Launcher"
+ const val URL_PROJECT_INFO: String = "https://api.github.com/repos/ZalithLauncher/Zalith-Info/contents"
+ const val URL_PROJECT_INFO_GITEE: String = "https://gitee.com/movtery/Zalith-Info/raw/main"
+ const val URL_PROJECT_INFO_MIAWA: String = "https://repo.miawa.cn/zalith-info"
+-const val URL_COMMUNITY: String = "https://github.com/ZalithLauncher/ZalithLauncher2/graphs/contributors"
++const val URL_COMMUNITY: String = "https://github.com/CihuyAkz/Zynz-Launcher/graphs/contributors"
+ const val URL_WEBLATE: String = "https://hosted.weblate.org/projects/zalithlauncher2"
+ const val URL_SUPPORT: String = "https://ifdian.net/a/MovTery"
+ const val URL_EASYTIER: String = "https://easytier.cn/"
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
+index 1632383..7fe61e9 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
+@@ -52,7 +52,7 @@ object LauncherSettings : SettingsRegistry() {
+     /**
+      * 启动器UI深色主题
+      */
+-    val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.FollowSystem)
++    val launcherDarkMode = enumSetting("launcherDarkMode", DarkMode.Enable)
+ 
+     /**
+      * 启动器语言
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Buttons.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Buttons.kt
+index 3762291..1fde972 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Buttons.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Buttons.kt
+@@ -72,6 +72,9 @@ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
+ import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
++import com.movtery.zalithlauncher.ui.screens.content.zynz.OreButtonSurface
++import com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme
++import com.movtery.zalithlauncher.ui.screens.content.zynz.oreToneOf
+ import kotlinx.coroutines.launch
+ 
+ @Composable
+@@ -94,6 +97,20 @@ fun ScalingActionButton(
+         label = "ButtonScale"
+     )
+ 
++    //Tema ZYNZ: tombol bevel Ore UI (hijau = utama, abu-abu = sekunder, merah = berbahaya)
++    if (isZynzOreTheme()) {
++        OreButtonSurface(
++            onClick = onClick,
++            modifier = modifier,
++            enabled = enabled,
++            tone = oreToneOf(colors),
++            interactionSource = interactionSource,
++            contentPadding = contentPadding,
++            content = content
++        )
++        return
++    }
++
+     Button(
+         onClick = onClick,
+         modifier = modifier.graphicsLayer {
+@@ -130,6 +147,20 @@ fun ScalingIconButton(
+         label = "ButtonScale"
+     )
+ 
++    if (isZynzOreTheme()) {
++        OreButtonSurface(
++            onClick = onClick,
++            modifier = modifier.size(size),
++            enabled = enabled,
++            tone = oreToneOf(colors),
++            interactionSource = interactionSource,
++            contentPadding = PaddingValues(0.dp),
++            minWidth = 0.dp,
++            minHeight = 0.dp,
++        ) { content() }
++        return
++    }
++
+     Button(
+         onClick = onClick,
+         modifier = modifier
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Sliders.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Sliders.kt
+index 4e6be20..8542bd5 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Sliders.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Sliders.kt
+@@ -48,6 +48,11 @@ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.unit.DpSize
+ import androidx.compose.ui.unit.dp
+ import com.movtery.zalithlauncher.R
++import com.movtery.zalithlauncher.ui.screens.content.zynz.OreSlider
++import com.movtery.zalithlauncher.ui.screens.content.zynz.OreSliderThumb
++import com.movtery.zalithlauncher.ui.screens.content.zynz.OreSliderTrack
++import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzOreScope
++import com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme
+ import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
+ import com.movtery.zalithlauncher.utils.math.addBigDecimal
+ import com.movtery.zalithlauncher.utils.math.subtractBigDecimal
+@@ -97,6 +102,7 @@ fun SimpleTextSlider(
+         }
+     }
+ 
++    ZynzOreScope {
+     Row(
+         modifier = modifier,
+         verticalAlignment = Alignment.CenterVertically
+@@ -112,15 +118,27 @@ fun SimpleTextSlider(
+                 modifier = Modifier.weight(1f)
+             )
+         } else {
+-            Slider(
+-                value = value,
+-                enabled = enabled,
+-                onValueChange = { changeValue(it, false) },
+-                onValueChangeFinished = onValueChangeFinished,
+-                valueRange = valueRange,
+-                steps = steps,
+-                modifier = Modifier.weight(1f)
+-            )
++            if (isZynzOreTheme()) {
++                OreSlider(
++                    value = value,
++                    enabled = enabled,
++                    onValueChange = { changeValue(it, false) },
++                    onValueChangeFinished = onValueChangeFinished,
++                    valueRange = valueRange,
++                    steps = steps,
++                    modifier = Modifier.weight(1f)
++                )
++            } else {
++                Slider(
++                    value = value,
++                    enabled = enabled,
++                    onValueChange = { changeValue(it, false) },
++                    onValueChangeFinished = onValueChangeFinished,
++                    valueRange = valueRange,
++                    steps = steps,
++                    modifier = Modifier.weight(1f)
++                )
++            }
+         }
+         Surface(
+             modifier = Modifier
+@@ -193,6 +211,7 @@ fun SimpleTextSlider(
+         }
+         appendContent()
+     }
++    }
+ }
+ 
+ @Composable
+@@ -207,6 +226,7 @@ fun IndicatorSlider(
+     @IntRange(from = 0) steps: Int = 0,
+     colors: SliderColors = SliderDefaults.colors()
+ ) {
++    val ore = isZynzOreTheme()
+     /** Slider顶部需要裁切的像素 */
+     val sliderTopCut = with(LocalDensity.current) { 8.dp.toPx().toInt() }
+     /** Slider底部需要裁切的像素 */
+@@ -230,12 +250,27 @@ fun IndicatorSlider(
+                 interactionSource = interactionSource,
+                 colors = colors,
+                 thumb = {
+-                    SliderDefaults.Thumb(
+-                        interactionSource = interactionSource,
+-                        colors = colors,
+-                        enabled = enabled,
+-                        thumbSize = DpSize(4.0.dp, 18.5.dp)
+-                    )
++                    if (ore) {
++                        OreSliderThumb(enabled)
++                    } else {
++                        SliderDefaults.Thumb(
++                            interactionSource = interactionSource,
++                            colors = colors,
++                            enabled = enabled,
++                            thumbSize = DpSize(4.0.dp, 18.5.dp)
++                        )
++                    }
++                },
++                track = { sliderState ->
++                    if (ore) {
++                        OreSliderTrack(sliderState, enabled)
++                    } else {
++                        SliderDefaults.Track(
++                            sliderState = sliderState,
++                            enabled = enabled,
++                            colors = colors
++                        )
++                    }
+                 }
+             )
+         }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Switch.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Switch.kt
+index b493cbe..790ed88 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Switch.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/Switch.kt
+@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.unit.dp
+ import com.movtery.zalithlauncher.R
++import com.movtery.zalithlauncher.ui.screens.content.zynz.OreSwitch
++import com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme
+ 
+ @Composable
+ fun DefaultSwitch(
+@@ -45,6 +47,16 @@ fun DefaultSwitch(
+     colors: SwitchColors = SwitchDefaults.colors(),
+     interactionSource: MutableInteractionSource? = null
+ ) {
++    //Tema ZYNZ: saklar piksel bergaya Ore UI (sama dengan prototipe)
++    if (isZynzOreTheme()) {
++        OreSwitch(
++            checked = checked,
++            onCheckedChange = onCheckedChange,
++            modifier = modifier,
++            enabled = enabled
++        )
++        return
++    }
+     Switch(
+         checked = checked,
+         onCheckedChange = onCheckedChange,
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/DownloadScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/DownloadScreen.kt
+index 4b91f2a..540fdbe 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/DownloadScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/DownloadScreen.kt
+@@ -68,8 +68,8 @@ import com.movtery.zalithlauncher.ui.screens.content.download.DownloadShadersScr
+ import com.movtery.zalithlauncher.ui.screens.content.download.addon.search.SearchIdScreen
+ import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryIcon
+ import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryItem
+-import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogNav
+-import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogSidebar
++import com.movtery.zalithlauncher.ui.screens.content.zynz.OreCatalogRail
++import com.movtery.zalithlauncher.ui.screens.content.zynz.OreRailItem
+ import com.movtery.zalithlauncher.ui.theme.ColorThemeType
+ import com.movtery.zalithlauncher.ui.screens.navigateOnce
+ import com.movtery.zalithlauncher.ui.screens.onBack
+@@ -167,32 +167,23 @@ private fun TabMenu(
+     backScreenViewModel: ScreenBackStackViewModel,
+ ) {
+     if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+-        //Zynz: sidebar BROWSE CATALOG, tujuan navigasi sama persis dengan daftar asli di bawah
+-        val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
+-        val zynzItems = listOf(
+-            ZynzCatalogNav(backScreenViewModel.downloadGameScreen, "⌂", R.string.download_category_game,
+-                { stringResource(R.string.zynz_catalog_tag_game) }),
+-            ZynzCatalogNav(backScreenViewModel.downloadModScreen, "⌘", R.string.download_category_mod,
+-                { stringResource(R.string.zynz_catalog_tag_mods) }, dividerBefore = true),
+-            ZynzCatalogNav(backScreenViewModel.downloadModPackScreen, "▦", R.string.download_category_modpack,
+-                { stringResource(R.string.zynz_catalog_tag_packs) }),
+-            ZynzCatalogNav(backScreenViewModel.downloadResourcePackScreen, "▧", R.string.download_category_resource_pack,
+-                { stringResource(R.string.zynz_catalog_tag_textures) }),
+-            ZynzCatalogNav(backScreenViewModel.downloadShadersScreen, "✧", R.string.download_category_shaders,
+-                { stringResource(R.string.zynz_catalog_tag_graphics) }),
+-            ZynzCatalogNav(backScreenViewModel.downloadSavesScreen, "◉", R.string.download_category_saves,
+-                { stringResource(R.string.zynz_catalog_tag_saves) }),
+-            ZynzCatalogNav(backScreenViewModel.downloadFavoritesScreen, "♡", R.string.download_category_favorites,
+-                { stringResource(R.string.zynz_catalog_tag_favorites, FavoriteProjectsRepository.projects.size) },
+-                dividerBefore = true),
+-            ZynzCatalogNav(NormalNavKey.SearchId, "#", R.string.download_category_by_id,
+-                { stringResource(R.string.zynz_catalog_tag_id) }),
++        //Zynz: rail kategori seperti Zalith 2 (urutan dan ikon sama), bergaya Ore UI
++        val oreCtx = rememberAnimatedContext(isVisible = isVisible)
++        val oreItems = listOf(
++            OreRailItem(backScreenViewModel.downloadGameScreen, R.drawable.ic_sports_esports_outlined, R.string.download_category_game),
++            OreRailItem(backScreenViewModel.downloadModPackScreen, R.drawable.ic_package_2_outlined, R.string.download_category_modpack),
++            OreRailItem(backScreenViewModel.downloadModScreen, R.drawable.ic_extension_outlined, R.string.download_category_mod, dividerBefore = true),
++            OreRailItem(backScreenViewModel.downloadResourcePackScreen, R.drawable.ic_format_paint_outlined, R.string.download_category_resource_pack),
++            OreRailItem(backScreenViewModel.downloadSavesScreen, R.drawable.ic_public, R.string.download_category_saves),
++            OreRailItem(backScreenViewModel.downloadShadersScreen, R.drawable.ic_lightbulb, R.string.download_category_shaders),
++            OreRailItem(NormalNavKey.SearchId, R.drawable.ic_card, R.string.download_category_by_id, dividerBefore = true),
++            OreRailItem(backScreenViewModel.downloadFavoritesScreen, R.drawable.ic_favorite_outlined, R.string.download_category_favorites),
+         )
+-        ZynzCatalogSidebar(
+-            items = zynzItems,
++        OreCatalogRail(
++            items = oreItems,
+             selected = backScreenViewModel.downloadScreen.currentKey,
+             onSelect = { backStack.navigateOnce(it) },
+-            modifier = modifier.animated(zynzCtx, from = AnimatedDirection.Left),
++            modifier = modifier.animated(oreCtx, from = AnimatedDirection.Left),
+         )
+         return
+     }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
+index cf4c68a..a5318ad 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
+@@ -136,6 +136,10 @@ fun LauncherScreen(
+     onQuickPlayServer: (Version?, String) -> Unit,
+     onOpenLink: (String) -> Unit,
+     startGuideOnce: (GuideKeys.Keys) -> Unit,
++    toContent: () -> Unit = {},
++    toMultiplayer: () -> Unit = {},
++    toSettings: () -> Unit = {},
++    openFileManager: () -> Unit = {},
+ ) {
+     LaunchedEffect(Unit) {
+         //发起新手引导
+@@ -165,6 +169,10 @@ fun LauncherScreen(
+                 toVersionSettings = {
+                     VersionsManager.currentVersion.value?.let { navigateToVersions(it) }
+                 },
++                toContent = toContent,
++                toMultiplayer = toMultiplayer,
++                toSettings = toSettings,
++                openFileManager = openFileManager,
+             )
+             return@BaseScreen
+         }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/SettingsScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/SettingsScreen.kt
+index 9abae25..e9405d5 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/SettingsScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/SettingsScreen.kt
+@@ -65,6 +65,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.JavaManageScreen
+ import com.movtery.zalithlauncher.ui.screens.content.settings.LauncherSettingsScreen
+ import com.movtery.zalithlauncher.ui.screens.content.settings.RendererSettingsScreen
+ import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSettingsHeading
++import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSettingsPageHeader
+ import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSettingsSidebar
+ import com.movtery.zalithlauncher.ui.screens.navigateOnce
+ import com.movtery.zalithlauncher.ui.screens.onBack
+@@ -89,7 +90,11 @@ fun SettingsScreen(
+ 
+         if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+             //Zynz: sidebar kategori + judul kategori; isi tiap kategori tetap layar asli
+-            Row(modifier = Modifier.fillMaxSize()) {
++            Column(modifier = Modifier.fillMaxSize()) {
++              ZynzSettingsPageHeader(
++                  onBackHome = { backStackViewModel.mainScreen.clearWith(NormalNavKey.LauncherMain) },
++              )
++              Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                 val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
+                 ZynzSettingsSidebar(
+                     selected = backStackViewModel.settingsScreen.currentKey,
+@@ -111,6 +116,7 @@ fun SettingsScreen(
+                         modifier = Modifier.weight(1f).fillMaxWidth()
+                     )
+                 }
++              }
+             }
+             return@BaseScreen
+         }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/VersionsManageScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/VersionsManageScreen.kt
+index cba7076..2ab670b 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/VersionsManageScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/VersionsManageScreen.kt
+@@ -500,6 +500,7 @@ private fun VersionsLayout(
+ 
+             // 操作栏阴影跟随滚动线性过渡
+             val listState = rememberLazyListState()
++            val isZynzTheme = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ
+             val listScrolledFraction = remember(listState, headerTopPaddingPx) {
+                 derivedStateOf {
+                     if (listState.firstVisibleItemIndex > 0) 1f
+@@ -552,13 +553,13 @@ private fun VersionsLayout(
+                         verticalArrangement = Arrangement.spacedBy(12.dp),
+                         state = listState,
+                     ) {
+-                        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
++                        if (isZynzTheme) {
+                             item(key = "zynz_install_header") {
+                                 ZynzInstallHeader(onInstall = onInstall)
+                             }
+                         }
+                         items(versions, key = { it.toString() }) { version ->
+-                            if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
++                            if (isZynzTheme) {
+                                 ZynzVersionCard(
+                                     modifier = Modifier
+                                         .fillMaxWidth()
+@@ -604,13 +605,13 @@ private fun VersionsLayout(
+                                 onPinned = onVersionPinned
+                             )
+                         }
+-                        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
++                        if (isZynzTheme) {
+                             item(key = "zynz_install_footnote") {
+                                 ZynzInstallFootnote()
+                             }
+                         }
+                     }
+-                } else if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
++                } else if (isZynzTheme) {
+                     //Zynz: header + state kosong, sehingga tombol NEW INSTALLATION tetap terlihat
+                     Column(
+                         modifier = Modifier
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/addon/elements/_Search.Result.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/addon/elements/_Search.Result.kt
+index a70c050..67308af 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/addon/elements/_Search.Result.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/addon/elements/_Search.Result.kt
+@@ -49,10 +49,12 @@ import androidx.compose.foundation.text.KeyboardOptions
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.LinearWavyProgressIndicator
++import androidx.compose.material3.LocalContentColor
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+@@ -94,6 +96,9 @@ import com.movtery.zalithlauncher.ui.components.ScalingLabel
+ import com.movtery.zalithlauncher.ui.components.SmallOutlinedEditField
+ import com.movtery.zalithlauncher.ui.components.marquee
+ import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
++import com.movtery.zalithlauncher.ui.screens.content.zynz.OreColors
++import com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme
++import com.movtery.zalithlauncher.ui.screens.content.zynz.oreBevel
+ import com.movtery.zalithlauncher.ui.theme.cardColor
+ import com.movtery.zalithlauncher.ui.theme.onCardColor
+ import com.movtery.zalithlauncher.utils.animation.getAnimateTween
+@@ -242,7 +247,7 @@ private fun PageController(
+     page: AddonPage,
+     shape: Shape = MaterialTheme.shapes.large,
+     influencedByBackground: Boolean = true,
+-    color: Color = cardColor(influencedByBackground),
++    color: Color = if (isZynzOreTheme()) OreColors.Panel else cardColor(influencedByBackground),
+     contentColor: Color = onCardColor(),
+     blur: Int = LauncherSettings.backgroundBlur.state,
+     onPreviousPage: () -> Unit,
+@@ -453,7 +458,7 @@ fun ResultProjectLayout(
+     onQuickDownload: (() -> Unit)? = null,
+     shape: Shape = MaterialTheme.shapes.large,
+     influencedByBackground: Boolean = true,
+-    color: Color = cardColor(influencedByBackground),
++    color: Color = if (isZynzOreTheme()) OreColors.Panel else cardColor(influencedByBackground),
+     contentColor: Color = onCardColor(),
+     blur: Int = LauncherSettings.backgroundBlur.state,
+     onClick: () -> Unit = {}
+@@ -465,7 +470,9 @@ fun ResultProjectLayout(
+         scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
+     }
+ 
+-    Surface(
++    val ore = isZynzOreTheme()
++    OreOrSurface(
++        ore = ore,
+         modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+         shape = shape,
+         color = color,
+@@ -474,7 +481,7 @@ fun ResultProjectLayout(
+     ) {
+         Row(
+             modifier = Modifier
+-                .backgroundGlass(blur, color, influencedByBackground)
++                .then(if (ore) Modifier else Modifier.backgroundGlass(blur, color, influencedByBackground))
+                 .padding(all = 8.dp)
+                 .height(IntrinsicSize.Min),
+             horizontalArrangement = Arrangement.spacedBy(12.dp)
+@@ -483,7 +490,7 @@ fun ResultProjectLayout(
+                 modifier = Modifier.align(Alignment.CenterVertically),
+             ) {
+                 AddonIcon(
+-                    modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
++                    modifier = Modifier.clip(shape = RoundedCornerShape(if (ore) 0.dp else 10.dp)),
+                     size = 72.dp,
+                     iconUrl = iconUrl
+                 )
+@@ -645,6 +652,39 @@ fun ResultProjectLayout(
+     }
+ }
+ 
++/** Kartu Ore (bevel piksel) pada tema ZYNZ, Surface Material biasa pada tema lain. */
++@Composable
++private fun OreOrSurface(
++    ore: Boolean,
++    modifier: Modifier,
++    shape: Shape,
++    color: Color,
++    contentColor: Color,
++    onClick: () -> Unit,
++    content: @Composable () -> Unit,
++) {
++    if (ore) {
++        Box(
++            modifier = modifier
++                .oreBevel(OreColors.Panel, OreColors.PanelLight, OreColors.Outline)
++                .clickable(onClick = onClick)
++        ) {
++            CompositionLocalProvider(LocalContentColor provides OreColors.Text) {
++                content()
++            }
++        }
++    } else {
++        Surface(
++            modifier = modifier,
++            shape = shape,
++            color = color,
++            contentColor = contentColor,
++            onClick = onClick,
++            content = content
++        )
++    }
++}
++
+ @Composable
+ fun ProjectTitleHead(
+     modifier: Modifier = Modifier,
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/addon/search/SearchAddonScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/addon/search/SearchAddonScreen.kt
+index 2d681a9..a4a2927 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/addon/search/SearchAddonScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/download/addon/search/SearchAddonScreen.kt
+@@ -61,7 +61,10 @@ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.Add
+ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ResultListLayout
+ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.SearchAddonState
+ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.SearchFilter
+-import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogSearchLayout
++import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzOreScope
++import com.movtery.zalithlauncher.ui.screens.content.zynz.oreFilterPadding
++import com.movtery.zalithlauncher.ui.screens.content.zynz.oreFilterPane
++import com.movtery.zalithlauncher.ui.screens.content.zynz.oreListPane
+ import com.movtery.zalithlauncher.ui.theme.ColorThemeType
+ import com.movtery.zalithlauncher.utils.logging.Logger
+ import kotlinx.coroutines.CancellationException
+@@ -302,87 +305,14 @@ fun SearchAddonScreen(
+         Triple(parentScreenKey, parentCurrentKey, false),
+         Triple(screenKey, currentKey, false)
+     ) { isVisible ->
+-        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+-            //Zynz: grid kartu + toolbar filter, memakai view model dan alur pencarian yang sama
+-            val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
+-            val zynzVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
+-            ZynzCatalogSearchLayout(
+-                modifier = Modifier.animated(zynzCtx),
+-                classes = platformClasses,
+-                searchState = viewModel.searchResult,
+-                platform = viewModel.searchPlatform,
+-                enablePlatform = enablePlatform,
+-                onPlatformChange = {
+-                    viewModel.searchPlatform = it
+-                    viewModel.researchWithFilter(
+-                        viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
+-                    )
+-                    onPlatformChange(it)
+-                },
+-                searchName = viewModel.searchFilter.searchName,
+-                onSearchNameChange = { viewModel.updateNameFilter(it) },
+-                onSearch = { viewModel.resetSearch() },
+-                gameVersion = viewModel.searchFilter.gameVersion,
+-                onGameVersionChange = { viewModel.updateVersionFilter(it) },
+-                versionSuggestions = zynzVersions,
+-                sortField = viewModel.searchFilter.sortField,
+-                onSortFieldChange = {
+-                    viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it))
+-                },
+-                allCategories = categories,
+-                categories = viewModel.searchFilter.categories,
+-                onCategoriesChange = {
+-                    viewModel.researchWithFilter(viewModel.searchFilter.copy(categories = it))
+-                },
+-                enableModLoader = enableModLoader,
+-                modloaders = modloaders,
+-                modloader = viewModel.searchFilter.modloader,
+-                onModLoaderChange = {
+-                    viewModel.researchWithFilter(viewModel.searchFilter.copy(modloader = it))
+-                },
+-                onResetFilters = {
+-                    viewModel.researchWithFilter(PlatformSearchFilter())
+-                },
+-                onReload = { viewModel.search() },
+-                onPreviousPage = { pageNumber ->
+-                    previousPage(
+-                        pageNumber = pageNumber,
+-                        pages = viewModel.pages,
+-                        index = viewModel.searchFilter.index,
+-                        limit = viewModel.searchFilter.limit,
+-                        onSuccess = { viewModel.searchResult = SearchAddonState.Success(it) },
+-                        onSearch = { newIndex ->
+-                            viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
+-                            viewModel.search()
+-                        }
+-                    )
+-                },
+-                onNextPage = { pageNumber, isLastPage ->
+-                    nextPage(
+-                        pageNumber = pageNumber,
+-                        isLastPage = isLastPage,
+-                        pages = viewModel.pages,
+-                        index = viewModel.searchFilter.index,
+-                        limit = viewModel.searchFilter.limit,
+-                        onSuccess = { viewModel.searchResult = SearchAddonState.Success(it) },
+-                        onSearch = { newIndex ->
+-                            viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
+-                            viewModel.search()
+-                        }
+-                    )
+-                },
+-                swapToDownload = swapToDownload,
+-                installedInfo = installedInfo,
+-                onQuickDownload = onQuickDownload,
+-                extraActions = extraFilter,
+-            )
+-        } else {
++        ZynzOreScope {
+         Row {
+             val resultCtx = rememberAnimatedContext(isVisible = isVisible)
+             ResultListLayout(
+                 modifier = Modifier
+                     .fillMaxHeight()
+                     .weight(7f)
++                    .oreListPane()
+                     .animated(resultCtx),
+                 classes = platformClasses,
+                 searchState = viewModel.searchResult,
+@@ -446,8 +376,9 @@ fun SearchAddonScreen(
+                 modifier = Modifier
+                     .fillMaxHeight()
+                     .weight(3f)
++                    .oreFilterPane()
+                     .animated(filterCtx, from = AnimatedDirection.Right),
+-                contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp, end = 12.dp),
++                contentPadding = oreFilterPadding(PaddingValues(top = 12.dp, bottom = 12.dp, end = 12.dp)),
+                 enablePlatform = enablePlatform,
+                 searchPlatform = viewModel.searchPlatform,
+                 onPlatformChange = {
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/elements/CommonElements.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/elements/CommonElements.kt
+index bec8ee3..e7ec14a 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/elements/CommonElements.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/elements/CommonElements.kt
+@@ -576,8 +576,11 @@ fun MemoryPreview(
+     textColorOnMemory: Color = MaterialTheme.colorScheme.onPrimary,
+     textColorOnBackground: Color = MaterialTheme.colorScheme.onSurface,
+     usedText: @Composable (usedMemory: Double, totalMemory: Double) -> String,
+-    previewText: (@Composable (preview: Double) -> String)? = null
++    previewText: (@Composable (preview: Double) -> String)? = null,
++    squareShape: Boolean = false
+ ) {
++    //squareShape: sudut tajam untuk gaya Ore UI
++    val corner = if (squareShape) 0.dp else 12.dp
+     val context = LocalContext.current
+ 
+     //总内存、已使用内存（单位：MB）
+@@ -610,7 +613,7 @@ fun MemoryPreview(
+     Box(
+         modifier = modifier
+             .height(IntrinsicSize.Min)
+-            .clip(RoundedCornerShape(12.dp))
++            .clip(RoundedCornerShape(corner))
+             .background(backgroundColor)
+     ) {
+         val usedText = usedText(usedMemory, totalMemory)
+@@ -657,10 +660,10 @@ fun MemoryPreview(
+                         .fillMaxWidth(usedRatio)
+                         .clip(
+                             RoundedCornerShape(
+-                                topStart = 12.dp,
+-                                bottomStart = 12.dp,
+-                                topEnd = if (usedRatio == 1f) 12.dp else 0.dp,
+-                                bottomEnd = if (usedRatio == 1f) 12.dp else 0.dp
++                                topStart = corner,
++                                bottomStart = corner,
++                                topEnd = if (usedRatio == 1f) corner else 0.dp,
++                                bottomEnd = if (usedRatio == 1f) corner else 0.dp
+                             )
+                         )
+                         .background(mainColor),
+@@ -691,10 +694,10 @@ fun MemoryPreview(
+                             .fillMaxWidth(previewRatio)
+                             .clip(
+                                 RoundedCornerShape(
+-                                    topStart = if (usedRatio == 0f) 12.dp else 0.dp,
+-                                    bottomStart = if (usedRatio == 0f) 12.dp else 0.dp,
+-                                    topEnd = if (previewRatio == 1f) 12.dp else 0.dp,
+-                                    bottomEnd = if (previewRatio == 1f) 12.dp else 0.dp
++                                    topStart = if (usedRatio == 0f) corner else 0.dp,
++                                    bottomStart = if (usedRatio == 0f) corner else 0.dp,
++                                    topEnd = if (previewRatio == 1f) corner else 0.dp,
++                                    bottomEnd = if (previewRatio == 1f) corner else 0.dp
+                                 )
+                             )
+                             .background(mainColor.copy(alpha = 0.5f)),
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/AboutInfoScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/AboutInfoScreen.kt
+index aaabd05..bc39ef1 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/AboutInfoScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/AboutInfoScreen.kt
+@@ -106,7 +106,7 @@ fun AboutInfoScreen(
+                         val launcherName = remember { launcherName() }
+ 
+                         ButtonIconItem(
+-                            icon = painterResource(R.drawable.img_launcher),
++                            icon = painterResource(R.drawable.zynz_brand),
+                             title = BuildKeys.LAUNCHER_NAME,
+                             text = stringResource(R.string.about_launcher_version, BuildConfig.VERSION_NAME),
+                             button = {
+@@ -123,18 +123,6 @@ fun AboutInfoScreen(
+                             }
+                         )
+ 
+-                        ButtonIconItem(
+-                            icon = painterResource(R.drawable.img_avatar_movtery),
+-                            title = stringResource(R.string.about_launcher_author_movtery_title),
+-                            text = stringResource(R.string.about_launcher_author_movtery_text, launcherName),
+-                            button = {
+-                                Button(
+-                                    onClick = { openLink(URL_SUPPORT) }
+-                                ) {
+-                                    Text(text = stringResource(R.string.about_sponsor))
+-                                }
+-                            }
+-                        )
+                     }
+                 }
+             }
+@@ -147,18 +135,6 @@ fun AboutInfoScreen(
+                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                         val launcherName = remember { launcherName() }
+ 
+-                        ButtonIconItem(
+-                            icon = painterResource(R.drawable.img_sponsor),
+-                            title = stringResource(R.string.about_sponsors_title),
+-                            text = stringResource(R.string.about_sponsors_summary, launcherName),
+-                            button = {
+-                                Button(
+-                                    onClick = onViewSponsors
+-                                ) {
+-                                    Text(text = stringResource(R.string.generic_view))
+-                                }
+-                            }
+-                        )
+ 
+                         ButtonIconItem(
+                             icon = painterResource(R.drawable.img_avatar_bangbang93),
+@@ -224,19 +200,6 @@ fun AboutInfoScreen(
+                             openLicense = { openLicense(R.raw.lgpl_3_license) },
+                             openLink = { openLink("https://github.com/PojavLauncherTeam/PojavLauncher") }
+                         )
+-                        LinkIconItem(
+-                            icon = painterResource(R.drawable.ic_github),
+-                            title = stringResource(R.string.about_acknowledgements_github_community),
+-                            text = stringResource(R.string.about_acknowledgements_github_community_text),
+-                            openLink = { openLink(URL_COMMUNITY) },
+-                            useImage = false
+-                        )
+-                        LinkIconItem(
+-                            icon = painterResource(R.drawable.img_platform_weblate),
+-                            title = stringResource(R.string.about_acknowledgements_weblate_community),
+-                            text = stringResource(R.string.about_acknowledgements_weblate_community_text),
+-                            openLink = { openLink(URL_WEBLATE) }
+-                        )
+                     }
+                 }
+             }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzCreateInstallation.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzCreateInstallation.kt
+index 133c30d..da37eca 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzCreateInstallation.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzCreateInstallation.kt
+@@ -211,7 +211,7 @@ fun ZynzCreateInstallationModal(
+ 
+     val emptyError = stringResource(R.string.generic_cannot_empty)
+     val existsError = stringResource(R.string.versions_manage_install_exists)
+-    val invalid = remember(name) { isFilenameInvalid(name) }
++    val invalid = isFilenameInvalid(name)
+     val exists = remember(name) { name.isNotEmpty() && VersionsManager.isVersionExists(name, true) }
+     val nameError = when {
+         name.isEmpty() -> emptyError
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzHomeScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzHomeScreen.kt
+index ce46c13..f7cd894 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzHomeScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzHomeScreen.kt
+@@ -20,6 +20,15 @@ package com.movtery.zalithlauncher.ui.screens.content.zynz
+ 
+ import android.net.Uri
+ import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.layout.WindowInsets
++import androidx.compose.foundation.layout.displayCutout
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.windowInsetsPadding
++import androidx.compose.material3.AlertDialog
++import androidx.compose.ui.graphics.FilterQuality
++import androidx.compose.ui.graphics.Shadow
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.unit.Dp
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+@@ -86,13 +95,25 @@ import com.movtery.zalithlauncher.ui.theme.ZynzFont
+ 
+ private const val KEY_LAST_SERVER = "zynzLastServerAddress"
+ 
++// Warna dan ukuran dipindahkan dari CSS prototipe (.launch-panel, .top-nav, dst.)
+ private val PanelShape = RoundedCornerShape(3.dp)
++private val LaunchPanelShape = RoundedCornerShape(7.dp)
++private val FieldShape = RoundedCornerShape(5.dp)
++private val NavShape = RoundedCornerShape(8.dp)
++private val NavItemShape = RoundedCornerShape(5.dp)
++private val HeaderButtonShape = RoundedCornerShape(7.dp)
++private val NavActive = Color(0xFF6744B2)
++private val HeaderGlass = Color(0x8014131D)
++private val HeaderBorder = Color(0x2BFFFFFF)
++private val FieldBg = Color(0x590D0C14)
++private val FieldBorder = Color(0x1FFFFFFF)
++private val LavenderText = Color(0xFFCBBBE3)
+ 
+ /**
+- * Layar Home Zynz, hasil konversi dari home-screen pada file HTML.
+- * Semua kontrol memakai data dan aksi asli Zalith 2:
+- * akun (AccountsManager), versi (VersionsManager), peluncuran (onLaunchGame)
+- * dan quick-play server (onQuickPlayServer).
++ * Layar Home Zynz, disamakan dengan home-screen pada prototipe HTML:
++ * logo kiri atas, pil PLAY / CONTENT di tengah atas, tombol ACCOUNT + pengaturan
++ * di kanan atas, sambutan kiri bawah, dan panel peluncuran kanan bawah.
++ * Semua kontrol memakai data dan aksi asli Zalith 2.
+  */
+ @Composable
+ fun ZynzHomeScreen(
+@@ -102,6 +123,10 @@ fun ZynzHomeScreen(
+     toVersionManage: () -> Unit,
+     toVersionSettings: () -> Unit,
+     modifier: Modifier = Modifier,
++    toContent: () -> Unit = {},
++    toMultiplayer: () -> Unit = {},
++    toSettings: () -> Unit = {},
++    openFileManager: () -> Unit = {},
+ ) {
+     val context = LocalContext.current
+     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+@@ -121,109 +146,206 @@ fun ZynzHomeScreen(
+             videoUri = Uri.parse("android.resource://${context.packageName}/${R.raw.zynz_wallpaper}"),
+             modifier = Modifier.fillMaxSize(),
+         )
++        // .home-screen::before pada prototipe
+         Box(
+             modifier = Modifier
+                 .fillMaxSize()
+                 .background(
+                     Brush.verticalGradient(
+-                        listOf(Color(0x66101116), Color(0x00101116), Color(0xB3101116))
++                        listOf(Color(0x1A14141F), Color(0x1F0B1016), Color(0x8C080C0F))
+                     )
+                 )
+         )
+ 
+-        // Pratinjau pemain interaktif (ketuk, geser untuk memutar, mata mengikuti sentuhan)
++        // Pratinjau pemain interaktif (tambahan di luar prototipe)
+         ZynzHomePlayer(
+             modifier = Modifier
+                 .align(Alignment.BottomStart)
+-                .padding(start = 32.dp, bottom = 8.dp)
+-                .fillMaxHeight(0.68f)
+-                .width(190.dp),
++                .padding(start = 32.dp, bottom = 72.dp)
++                .fillMaxHeight(0.58f)
++                .width(150.dp),
+         )
+ 
+-        // Logo + sambutan (kiri)
+-        Column(
+-            modifier = Modifier
+-                .align(Alignment.TopStart)
+-                .padding(start = 24.dp, top = 20.dp),
+-        ) {
++        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
++            // Logo (kiri atas)
+             Image(
+                 painter = painterResource(R.drawable.zynz_brand),
+                 contentDescription = "Zynz Launcher",
+-                modifier = Modifier.height(54.dp),
++                modifier = Modifier
++                    .align(Alignment.TopStart)
++                    .padding(start = 17.dp, top = 11.dp)
++                    .width(150.dp)
++                    .heightIn(max = 95.dp),
+                 contentScale = ContentScale.Fit,
++                alignment = Alignment.TopStart,
+             )
+-            Spacer(Modifier.height(14.dp))
+-            Text(
+-                text = stringResource(R.string.zynz_welcome, account?.username ?: stringResource(R.string.zynz_player)),
+-                color = Color.White,
+-                fontFamily = ZynzButtonFont,
+-                fontSize = 22.sp,
+-            )
+-            Text(
+-                text = "ZYNZ LAUNCHER ${BuildConfig.VERSION_NAME}",
+-                color = ZynzColors.Muted,
+-                fontFamily = ZynzFont,
+-                fontSize = 10.sp,
++
++            // Pil navigasi (tengah atas)
++            ZynzTopNav(
++                modifier = Modifier.align(Alignment.TopCenter).padding(top = 17.dp),
++                onContent = toContent,
++                onMultiplayer = toMultiplayer,
+             )
+-        }
+ 
+-        // Tombol akun (kanan atas)
+-        Row(
+-            modifier = Modifier
+-                .align(Alignment.TopEnd)
+-                .padding(end = 24.dp, top = 20.dp)
+-                .clip3()
+-                .background(ZynzColors.Panel)
+-                .border(BorderStroke(1.dp, ZynzColors.Line), PanelShape)
+-                .clickable(onClick = toAccountManage)
+-                .padding(horizontal = 10.dp, vertical = 7.dp),
+-            verticalAlignment = Alignment.CenterVertically,
+-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+-        ) {
+-            val acc = account
+-            if (acc != null) {
+-                PlayerFace(account = acc, avatarSize = 26.dp)
+-            } else {
+-                Text("?", color = ZynzColors.Lime, fontFamily = ZynzButtonFont, fontSize = 16.sp)
++            // Tombol folder, ACCOUNT dan pengaturan (kanan atas)
++            Row(
++                modifier = Modifier.align(Alignment.TopEnd).padding(end = 18.dp, top = 16.dp),
++                horizontalArrangement = Arrangement.spacedBy(8.dp),
++                verticalAlignment = Alignment.CenterVertically,
++            ) {
++                HeaderSquareButton(onClick = openFileManager) {
++                    Icon(
++                        painter = painterResource(R.drawable.ic_folder_filled),
++                        contentDescription = null,
++                        tint = Color.White,
++                        modifier = Modifier.size(20.dp),
++                    )
++                }
++                AccountButton(account = account, onClick = toAccountManage)
++                HeaderSquareButton(onClick = toSettings) {
++                    Image(
++                        painter = painterResource(R.drawable.zynz_gear),
++                        contentDescription = null,
++                        modifier = Modifier.size(29.dp),
++                        filterQuality = FilterQuality.None,
++                    )
++                }
+             }
+-            Column {
++
++            // Sambutan (kiri bawah)
++            Column(
++                modifier = Modifier
++                    .align(Alignment.BottomStart)
++                    .padding(start = 28.dp, bottom = 30.dp),
++            ) {
++                val glow = Shadow(color = Color(0xBF000000), blurRadius = 24f)
+                 Text(
+-                    text = acc?.username ?: stringResource(R.string.account_add_new_account),
++                    text = stringResource(R.string.zynz_welcome, account?.username ?: stringResource(R.string.zynz_player)),
+                     color = Color.White,
+-                    fontFamily = ZynzButtonFont,
+-                    fontSize = 11.sp,
+-                    maxLines = 1,
+-                    overflow = TextOverflow.Ellipsis,
++                    fontFamily = ZynzFont,
++                    fontSize = 24.sp,
++                    style = TextStyle(shadow = glow),
+                 )
+-                if (acc != null) {
++                Spacer(Modifier.height(8.dp))
++                Row {
++                    Text(
++                        text = "ZYNZ LAUNCHER ",
++                        color = Color(0xC7FFFFFF),
++                        fontFamily = ZynzFont,
++                        fontSize = 10.sp,
++                        style = TextStyle(shadow = glow),
++                    )
+                     Text(
+-                        text = getAccountTypeName(acc),
+-                        color = ZynzColors.Muted,
++                        text = BuildConfig.VERSION_NAME,
++                        color = Color.White,
+                         fontFamily = ZynzFont,
+-                        fontSize = 8.sp,
++                        fontSize = 10.sp,
++                        style = TextStyle(shadow = glow),
+                     )
+                 }
+             }
++
++            // Panel peluncuran (kanan bawah)
++            LaunchPanel(
++                modifier = Modifier
++                    .align(Alignment.BottomEnd)
++                    .padding(end = 27.dp, bottom = 22.dp)
++                    .width(322.dp),
++                version = version,
++                versions = versions,
++                isRefreshing = isRefreshing,
++                onLaunchGame = onLaunchGame,
++                onQuickPlayServer = onQuickPlayServer,
++                toVersionManage = toVersionManage,
++                toVersionSettings = toVersionSettings,
++            )
+         }
++    }
++}
+ 
+-        // Panel peluncuran (kanan bawah)
+-        LaunchPanel(
+-            modifier = Modifier
+-                .align(Alignment.BottomEnd)
+-                .padding(end = 24.dp, bottom = 24.dp)
+-                .widthIn(max = 420.dp),
+-            version = version,
+-            versions = versions,
+-            isRefreshing = isRefreshing,
+-            onLaunchGame = onLaunchGame,
+-            onQuickPlayServer = onQuickPlayServer,
+-            toVersionManage = toVersionManage,
+-            toVersionSettings = toVersionSettings,
++@Composable
++private fun ZynzTopNav(
++    onContent: () -> Unit,
++    onMultiplayer: () -> Unit,
++    modifier: Modifier = Modifier,
++) {
++    Row(
++        modifier = modifier
++            .clip(NavShape)
++            .background(Color(0x8514131D))
++            .border(BorderStroke(1.dp, Color(0x21FFFFFF)), NavShape)
++            .padding(5.dp),
++        horizontalArrangement = Arrangement.spacedBy(4.dp),
++        verticalAlignment = Alignment.CenterVertically,
++    ) {
++        NavItem(text = stringResource(R.string.zynz_play), active = true, onClick = {})
++        NavItem(text = stringResource(R.string.zynz_nav_content), active = false, onClick = onContent)
++        NavItem(text = stringResource(R.string.terracotta).uppercase(), active = false, onClick = onMultiplayer)
++    }
++}
++
++@Composable
++private fun NavItem(text: String, active: Boolean, onClick: () -> Unit) {
++    Box(
++        modifier = Modifier
++            .heightIn(min = 34.dp)
++            .clip(NavItemShape)
++            .background(if (active) NavActive else Color.Transparent)
++            .clickable(onClick = onClick)
++            .padding(horizontal = 14.dp),
++        contentAlignment = Alignment.Center,
++    ) {
++        Text(
++            text = text,
++            color = if (active) Color.White else Color(0xFFE8E4ED),
++            fontFamily = ZynzButtonFont,
++            fontSize = 12.sp,
++            maxLines = 1,
+         )
+     }
+ }
+ 
+-private fun Modifier.clip3(): Modifier = this.then(Modifier.clip(PanelShape))
++@Composable
++private fun HeaderSquareButton(onClick: () -> Unit, content: @Composable () -> Unit) {
++    Box(
++        modifier = Modifier
++            .size(38.dp)
++            .clip(HeaderButtonShape)
++            .background(HeaderGlass)
++            .border(BorderStroke(1.dp, HeaderBorder), HeaderButtonShape)
++            .clickable(onClick = onClick),
++        contentAlignment = Alignment.Center,
++    ) { content() }
++}
++
++@Composable
++private fun AccountButton(account: com.movtery.zalithlauncher.game.account.Account?, onClick: () -> Unit) {
++    Row(
++        modifier = Modifier
++            .height(38.dp)
++            .widthIn(min = 94.dp)
++            .clip(HeaderButtonShape)
++            .background(Color(0x9414131D))
++            .border(BorderStroke(1.dp, HeaderBorder), HeaderButtonShape)
++            .clickable(onClick = onClick)
++            .padding(horizontal = 10.dp),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
++    ) {
++        if (account != null) {
++            PlayerFace(account = account, avatarSize = 23.dp)
++        } else {
++            Text("?", color = Color.White, fontFamily = ZynzButtonFont, fontSize = 14.sp)
++        }
++        Text(
++            text = stringResource(R.string.zynz_account_button),
++            color = Color.White,
++            fontFamily = ZynzButtonFont,
++            fontSize = 9.sp,
++            maxLines = 1,
++        )
++    }
++}
+ 
+ @Composable
+ private fun LaunchPanel(
+@@ -238,6 +360,7 @@ private fun LaunchPanel(
+ ) {
+     var address by rememberSaveable { mutableStateOf(launcherMMKV().getString(KEY_LAST_SERVER, "") ?: "") }
+     var menuOpen by remember { mutableStateOf(false) }
++    var serverDialog by remember { mutableStateOf(false) }
+     val canPlay = version != null && version.isValid() && !isRefreshing
+     val canJoin = canPlay && address.isNotBlank()
+ 
+@@ -245,144 +368,269 @@ private fun LaunchPanel(
+         val target = address.trim()
+         if (!canJoin || target.isEmpty()) return
+         launcherMMKV().putString(KEY_LAST_SERVER, target).apply()
++        serverDialog = false
+         onQuickPlayServer(version, target)
+     }
+ 
+     Column(
+         modifier = modifier
+-            .clip3()
+-            .background(ZynzColors.Panel)
+-            .border(BorderStroke(1.dp, ZynzColors.Line), PanelShape)
+-            .padding(14.dp),
+-        verticalArrangement = Arrangement.spacedBy(10.dp),
++            .clip(LaunchPanelShape)
++            .background(Color(0xD1241D32))
++            .border(BorderStroke(1.dp, Color(0x38D8C5F2)), LaunchPanelShape)
++            .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 11.dp),
+     ) {
+-        // SERVER
+-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
++        // SERVER  ..........  MANAGE
++        Row(Modifier.fillMaxWidth().padding(horizontal = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+             Text(
+                 stringResource(R.string.zynz_server),
+-                color = ZynzColors.Muted, fontFamily = ZynzButtonFont, fontSize = 10.sp,
++                color = Color.White, fontFamily = ZynzButtonFont, fontSize = 12.sp,
+                 modifier = Modifier.weight(1f),
+             )
+             Text(
+                 stringResource(R.string.zynz_manage),
+-                color = ZynzColors.Lime, fontFamily = ZynzButtonFont, fontSize = 10.sp,
++                color = LavenderText, fontFamily = ZynzFont, fontSize = 9.sp,
+                 modifier = Modifier.clickable(enabled = version != null, onClick = toVersionSettings),
+             )
+         }
+-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+-            TextField(
+-                value = address,
+-                onValueChange = { address = it },
+-                modifier = Modifier.weight(1f),
+-                singleLine = true,
+-                placeholder = {
+-                    Text(stringResource(R.string.zynz_server_hint), fontFamily = ZynzFont, fontSize = 11.sp)
+-                },
+-                textStyle = MaterialTheme.typography.bodySmall,
+-                shape = PanelShape,
+-                colors = TextFieldDefaults.colors(
+-                    focusedContainerColor = Color(0x33000000),
+-                    unfocusedContainerColor = Color(0x33000000),
+-                    focusedIndicatorColor = ZynzColors.Lime,
+-                    unfocusedIndicatorColor = Color.Transparent,
+-                ),
+-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+-                keyboardActions = KeyboardActions(onGo = { joinServer() }),
+-            )
+-            Spacer(Modifier.size(8.dp))
+-            Text(
+-                text = stringResource(R.string.zynz_join),
+-                color = if (canJoin) ZynzColors.Lime else ZynzColors.Muted.copy(alpha = 0.5f),
+-                fontFamily = ZynzButtonFont, fontSize = 11.sp,
+-                modifier = Modifier.clickable(enabled = canJoin, onClick = ::joinServer).padding(6.dp),
+-            )
+-        }
++        Spacer(Modifier.height(10.dp))
+ 
+-        HorizontalDivider(color = ZynzColors.Line)
++        // Pemilih server
++        Row(
++            modifier = Modifier
++                .fillMaxWidth()
++                .heightIn(min = 47.dp)
++                .clip(FieldShape)
++                .background(FieldBg)
++                .border(BorderStroke(1.dp, FieldBorder), FieldShape)
++                .clickable { serverDialog = true }
++                .padding(horizontal = 10.dp, vertical = 7.dp),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(10.dp),
++        ) {
++            Box(
++                modifier = Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x597B4FB7)),
++                contentAlignment = Alignment.Center,
++            ) {
++                Text("◎", color = Color(0xFFE0CAFA), fontFamily = ZynzFont, fontSize = 17.sp)
++            }
++            Column(Modifier.weight(1f)) {
++                Text(
++                    text = address.ifBlank { stringResource(R.string.zynz_select_server) },
++                    color = Color.White, fontFamily = ZynzButtonFont, fontSize = 11.sp,
++                    maxLines = 1, overflow = TextOverflow.Ellipsis,
++                )
++                Text(
++                    text = stringResource(R.string.zynz_choose_destination),
++                    color = Color(0xA8F1E7FA), fontFamily = ZynzFont, fontSize = 9.sp,
++                    maxLines = 1, overflow = TextOverflow.Ellipsis,
++                )
++            }
++            Text("›", color = Color(0xFFDFD2EF), fontFamily = ZynzFont, fontSize = 20.sp)
++        }
++        Spacer(Modifier.height(9.dp))
+ 
+-        // MINECRAFT VERSION
+-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++        // Baris versi Minecraft + pemilih instance
++        Row(
++            modifier = Modifier
++                .fillMaxWidth()
++                .heightIn(min = 53.dp)
++                .clip(FieldShape)
++                .background(FieldBg)
++                .border(BorderStroke(1.dp, FieldBorder), FieldShape)
++                .padding(horizontal = 9.dp, vertical = 7.dp),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(10.dp),
++        ) {
+             if (version != null) {
+-                VersionIconImage(version = version, modifier = Modifier.size(40.dp))
++                VersionIconImage(version = version, modifier = Modifier.size(35.dp))
+             } else {
+-                Image(painterResource(R.drawable.zynz_version_icon), null, Modifier.size(40.dp).alpha(0.6f))
++                Image(
++                    painter = painterResource(R.drawable.zynz_version_icon),
++                    contentDescription = null,
++                    modifier = Modifier.size(35.dp).clip(RoundedCornerShape(2.dp)),
++                    contentScale = ContentScale.Crop,
++                    filterQuality = FilterQuality.None,
++                )
+             }
+             Column(Modifier.weight(1f)) {
+                 Text(
+                     stringResource(R.string.zynz_minecraft_version),
+-                    color = ZynzColors.Muted, fontFamily = ZynzButtonFont, fontSize = 9.sp,
++                    color = Color.White, fontFamily = ZynzButtonFont, fontSize = 9.sp,
++                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                 )
+-                Box {
+-                    Column(Modifier.clickable { if (versions.isEmpty()) toVersionManage() else menuOpen = true }) {
++                Spacer(Modifier.height(4.dp))
++                Text(
++                    text = stringResource(R.string.zynz_no_instance).takeIf { version == null }
++                        ?: version?.getVersionName().orEmpty(),
++                    color = Color(0xA8F1E7FA), fontFamily = ZynzFont, fontSize = 8.sp,
++                    maxLines = 1, overflow = TextOverflow.Ellipsis,
++                )
++            }
++            Box(Modifier.width(142.dp)) {
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .heightIn(min = 37.dp)
++                        .clip(RoundedCornerShape(3.dp))
++                        .background(Color(0x14FFFFFF))
++                        .border(BorderStroke(1.dp, Color(0x29FFFFFF)), RoundedCornerShape(3.dp))
++                        .clickable { if (versions.isEmpty()) toVersionManage() else menuOpen = true }
++                        .padding(horizontal = 8.dp, vertical = 4.dp),
++                    verticalAlignment = Alignment.CenterVertically,
++                    horizontalArrangement = Arrangement.spacedBy(7.dp),
++                ) {
++                    Column(Modifier.weight(1f)) {
+                         Text(
+                             text = version?.getVersionName() ?: stringResource(R.string.zynz_no_instance),
+-                            color = Color.White, fontFamily = ZynzButtonFont, fontSize = 13.sp,
++                            color = Color.White, fontFamily = ZynzButtonFont, fontSize = 9.sp,
+                             maxLines = 1, overflow = TextOverflow.Ellipsis,
+                         )
++                        Spacer(Modifier.height(3.dp))
+                         Text(
+                             text = if (version != null && version.isValid()) version.getVersionSummary()
+                             else stringResource(R.string.zynz_create_to_start),
+-                            color = ZynzColors.Muted, fontFamily = ZynzFont, fontSize = 9.sp,
++                            color = Color(0xA8F1E7FA), fontFamily = ZynzFont, fontSize = 7.sp,
+                             maxLines = 1, overflow = TextOverflow.Ellipsis,
+                         )
+                     }
+-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+-                        Text(
+-                            stringResource(R.string.zynz_installed_instances),
+-                            color = ZynzColors.Muted, fontFamily = ZynzButtonFont, fontSize = 9.sp,
+-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+-                        )
+-                        versions.forEach { v ->
+-                            DropdownMenuItem(
+-                                text = { Text(v.getVersionName(), fontFamily = ZynzFont, fontSize = 12.sp) },
+-                                onClick = {
+-                                    if (v != version) VersionsManager.saveVersion(v)
+-                                    menuOpen = false
+-                                },
+-                            )
+-                        }
+-                        HorizontalDivider(color = ZynzColors.Line)
++                    Text("⌄", color = Color(0xFFDFD2EF), fontFamily = ZynzFont, fontSize = 13.sp)
++                }
++                DropdownMenu(
++                    expanded = menuOpen,
++                    onDismissRequest = { menuOpen = false },
++                    modifier = Modifier.background(Color(0xFA191722)),
++                ) {
++                    Text(
++                        stringResource(R.string.zynz_installed_instances),
++                        color = Color(0xFFAAA2B8), fontFamily = ZynzButtonFont, fontSize = 8.sp,
++                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
++                    )
++                    versions.forEach { v ->
+                         DropdownMenuItem(
+-                            text = {
+-                                Text(
+-                                    "＋ " + stringResource(R.string.zynz_create_instance),
+-                                    color = ZynzColors.Lime, fontFamily = ZynzButtonFont, fontSize = 11.sp,
+-                                )
++                            text = { Text(v.getVersionName(), fontFamily = ZynzButtonFont, fontSize = 10.sp) },
++                            onClick = {
++                                if (v != version) VersionsManager.saveVersion(v)
++                                menuOpen = false
+                             },
+-                            onClick = { menuOpen = false; toVersionManage() },
+                         )
+                     }
++                    HorizontalDivider(color = ZynzColors.Line)
++                    DropdownMenuItem(
++                        text = {
++                            Text(
++                                "＋ " + stringResource(R.string.zynz_create_instance),
++                                color = Color(0xFFF5EDFF), fontFamily = ZynzButtonFont, fontSize = 9.sp,
++                            )
++                        },
++                        onClick = { menuOpen = false; toVersionManage() },
++                    )
+                 }
+             }
+         }
+-        if (isRefreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
++        if (isRefreshing) {
++            Spacer(Modifier.height(6.dp))
++            LinearProgressIndicator(Modifier.fillMaxWidth())
++        }
++        Spacer(Modifier.height(12.dp))
+ 
+-        // PLAY
++        OreButton(
++            text = stringResource(R.string.zynz_play),
++            enabled = canPlay,
++            onClick = { onLaunchGame(null) },
++        )
++    }
++
++    if (serverDialog) {
++        AlertDialog(
++            onDismissRequest = { serverDialog = false },
++            title = { Text(stringResource(R.string.zynz_select_server), fontFamily = ZynzButtonFont, fontSize = 14.sp) },
++            text = {
++                TextField(
++                    value = address,
++                    onValueChange = { address = it },
++                    singleLine = true,
++                    placeholder = {
++                        Text(stringResource(R.string.zynz_server_hint), fontFamily = ZynzFont, fontSize = 11.sp)
++                    },
++                    textStyle = MaterialTheme.typography.bodySmall,
++                    shape = PanelShape,
++                    colors = TextFieldDefaults.colors(
++                        focusedContainerColor = Color(0x33000000),
++                        unfocusedContainerColor = Color(0x33000000),
++                        focusedIndicatorColor = ZynzColors.Lime,
++                        unfocusedIndicatorColor = Color.Transparent,
++                    ),
++                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
++                    keyboardActions = KeyboardActions(onGo = { joinServer() }),
++                )
++            },
++            confirmButton = {
++                Text(
++                    text = stringResource(R.string.zynz_join),
++                    color = if (canJoin) ZynzColors.Lime else ZynzColors.Muted.copy(alpha = 0.5f),
++                    fontFamily = ZynzButtonFont, fontSize = 12.sp,
++                    modifier = Modifier.clickable(enabled = canJoin, onClick = ::joinServer).padding(10.dp),
++                )
++            },
++            dismissButton = {
++                Text(
++                    text = stringResource(R.string.zynz_manage),
++                    color = LavenderText, fontFamily = ZynzFont, fontSize = 10.sp,
++                    modifier = Modifier
++                        .clickable(enabled = version != null) {
++                            serverDialog = false
++                            toVersionSettings()
++                        }
++                        .padding(10.dp),
++                )
++            },
++        )
++    }
++}
++
++/** Tombol "Ore" bergaya Minecraft: hijau, bingkai putih 3px dan bayangan bawah 6px. */
++@Composable
++private fun OreButton(text: String, enabled: Boolean, onClick: () -> Unit) {
++    Box(
++        modifier = Modifier
++            .fillMaxWidth()
++            .height(55.dp)
++            .alpha(if (enabled) 1f else 0.42f)
++            .clickable(enabled = enabled, onClick = onClick),
++    ) {
++        Box(
++            Modifier
++                .fillMaxWidth()
++                .height(49.dp)
++                .align(Alignment.BottomCenter)
++                .clip(RoundedCornerShape(2.dp))
++                .background(Color(0xFF174917))
++        )
+         Box(
+             modifier = Modifier
+                 .fillMaxWidth()
+-                .height(46.dp)
+-                .clip3()
+-                .background(
+-                    Brush.verticalGradient(
+-                        if (canPlay) listOf(ZynzColors.Lime, ZynzColors.LimeDark)
+-                        else listOf(Color(0xFF3A3944), Color(0xFF2A2933))
+-                    )
+-                )
+-                .border(BorderStroke(2.dp, Color(0x66000000)), PanelShape)
+-                .clickable(enabled = canPlay) { onLaunchGame(null) },
++                .height(49.dp)
++                .align(Alignment.TopCenter)
++                .clip(RoundedCornerShape(2.dp))
++                .background(Color(0xFF3D8D2C))
++                .border(BorderStroke(3.dp, Color(0xFFF8F8F8)), RoundedCornerShape(2.dp))
++                .padding(3.dp)
++                .border(BorderStroke(2.dp, Color(0xFF73B952))),
+             contentAlignment = Alignment.Center,
+         ) {
+-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                 Icon(
+                     painter = painterResource(R.drawable.ic_play_arrow_filled),
+                     contentDescription = null,
+-                    tint = if (canPlay) Color(0xFF0B2100) else ZynzColors.Muted,
++                    tint = Color.White,
++                    modifier = Modifier.size(16.dp),
+                 )
+                 Text(
+-                    stringResource(R.string.zynz_play),
+-                    color = if (canPlay) Color(0xFF0B2100) else ZynzColors.Muted,
+-                    fontFamily = ZynzButtonFont, fontSize = 16.sp,
++                    text = text,
++                    color = Color.White,
++                    fontFamily = ZynzButtonFont,
++                    fontSize = 17.sp,
++                    style = TextStyle(shadow = Shadow(Color(0x38000000), blurRadius = 2f)),
+                 )
+             }
+         }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzOreCatalog.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzOreCatalog.kt
+new file mode 100644
+index 0000000..df419a9
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzOreCatalog.kt
+@@ -0,0 +1,202 @@
++/*
++ * Zalith Launcher 2
++ * Copyright (C) 2025 MovTery <movtery228@qq.com> and contributors
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
++ */
++
++package com.movtery.zalithlauncher.ui.screens.content.zynz
++
++import androidx.annotation.DrawableRes
++import androidx.annotation.StringRes
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.CornerBasedShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Shapes
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.RectangleShape
++import androidx.compose.ui.res.painterResource
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import com.movtery.zalithlauncher.setting.LauncherSettings
++import com.movtery.zalithlauncher.ui.screens.TitledNavKey
++import com.movtery.zalithlauncher.ui.theme.ColorThemeType
++import com.movtery.zalithlauncher.ui.theme.ZynzButtonFont
++import com.movtery.zalithlauncher.ui.theme.ZynzFont
++
++/** True bila launcher memakai tema ZYNZ (gaya Ore UI). */
++@Composable
++fun isZynzOreTheme(): Boolean = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ
++
++private fun TextStyle.ore() = copy(fontFamily = ZynzFont)
++
++/**
++ * Menimpa bentuk (tanpa sudut membulat), font piksel, dan warna Material
++ * agar komponen katalog asli Zalith 2 tampil bergaya Ore UI.
++ * Hanya aktif pada tema ZYNZ; tema lain memakai konten apa adanya.
++ */
++@Composable
++fun ZynzOreScope(content: @Composable () -> Unit) {
++    if (!isZynzOreTheme()) {
++        content()
++        return
++    }
++    val t = MaterialTheme.typography
++    val c = MaterialTheme.colorScheme
++    MaterialTheme(
++        colorScheme = c.copy(
++            primary = OreColors.Green,
++            onPrimary = OreColors.Text,
++            primaryContainer = OreColors.Green,
++            onPrimaryContainer = OreColors.Text,
++            secondaryContainer = OreColors.Green,
++            onSecondaryContainer = OreColors.Text,
++            surfaceVariant = OreColors.PanelLight,
++            onSurfaceVariant = OreColors.TextMuted,
++            outline = OreColors.Outline,
++            outlineVariant = OreColors.GrayDark,
++        ),
++        shapes = Shapes(
++            extraSmall = RectangleShape,
++            small = RectangleShape,
++            medium = RectangleShape,
++            large = RectangleShape,
++            extraLarge = RectangleShape,
++        ),
++        typography = t.copy(
++            displayLarge = t.displayLarge.ore(), displayMedium = t.displayMedium.ore(), displaySmall = t.displaySmall.ore(),
++            headlineLarge = t.headlineLarge.ore(), headlineMedium = t.headlineMedium.ore(), headlineSmall = t.headlineSmall.ore(),
++            titleLarge = t.titleLarge.ore(), titleMedium = t.titleMedium.ore(), titleSmall = t.titleSmall.ore(),
++            bodyLarge = t.bodyLarge.ore(), bodyMedium = t.bodyMedium.ore(), bodySmall = t.bodySmall.ore(),
++            labelLarge = t.labelLarge.ore(), labelMedium = t.labelMedium.ore(), labelSmall = t.labelSmall.ore(),
++        ),
++        content = content,
++    )
++}
++
++/** Panel cekung berbingkai Ore untuk daftar hasil (kiri). */
++@Composable
++fun Modifier.oreListPane(): Modifier =
++    if (!isZynzOreTheme()) this
++    else this
++        .padding(top = 12.dp, bottom = 12.dp, start = 4.dp, end = 6.dp)
++        .oreBevel(OreColors.Inset, OreColors.PanelLight, OreColors.Panel, sunken = true)
++
++/** Panel timbul berbingkai Ore untuk filter (kanan). */
++@Composable
++fun Modifier.oreFilterPane(): Modifier =
++    if (!isZynzOreTheme()) this
++    else this
++        .padding(top = 12.dp, bottom = 12.dp, end = 12.dp)
++        .oreBevel(OreColors.Panel, OreColors.PanelLight, OreColors.Outline)
++
++@Composable
++fun oreFilterPadding(default: PaddingValues): PaddingValues =
++    if (isZynzOreTheme()) PaddingValues(12.dp) else default
++
++data class OreRailItem(
++    val key: TitledNavKey,
++    @DrawableRes val icon: Int,
++    @StringRes val label: Int,
++    val dividerBefore: Boolean = false,
++)
++
++/**
++ * Rail kategori katalog seperti Zalith 2 (ikon + label, urutan sama),
++ * dengan tombol bevel Ore: kategori terpilih berwarna hijau.
++ */
++@Composable
++fun OreCatalogRail(
++    items: List<OreRailItem>,
++    selected: TitledNavKey?,
++    onSelect: (TitledNavKey) -> Unit,
++    modifier: Modifier = Modifier,
++) {
++    val scroll = rememberScrollState()
++    OrePanel(
++        modifier = modifier
++            .padding(start = 8.dp, top = 12.dp, bottom = 12.dp)
++            .width(84.dp)
++            .fillMaxHeight(),
++        contentPadding = PaddingValues(5.dp),
++    ) {
++        Column(
++            modifier = Modifier.verticalScroll(scroll),
++            verticalArrangement = Arrangement.spacedBy(5.dp),
++        ) {
++            items.forEach { item ->
++                if (item.dividerBefore) {
++                    Box(
++                        Modifier
++                            .padding(vertical = 3.dp)
++                            .fillMaxWidth()
++                            .height(2.dp)
++                            .oreBevel(OreColors.Outline, OreColors.Outline, OreColors.Outline, bevel = 0.dp)
++                    )
++                }
++                val on = selected == item.key
++                Column(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .oreBevel(
++                            fill = if (on) OreColors.Green else OreColors.PanelLight,
++                            light = if (on) OreColors.GreenLight else OreColors.Gray,
++                            dark = if (on) OreColors.GreenDark else OreColors.Outline,
++                        )
++                        .clickable { onSelect(item.key) }
++                        .padding(horizontal = 3.dp, vertical = 8.dp),
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                    verticalArrangement = Arrangement.spacedBy(4.dp),
++                ) {
++                    Icon(
++                        painter = painterResource(item.icon),
++                        contentDescription = null,
++                        tint = if (on) OreColors.Text else OreColors.TextMuted,
++                        modifier = Modifier.size(22.dp),
++                    )
++                    Text(
++                        text = stringResource(item.label),
++                        color = if (on) OreColors.Text else OreColors.TextMuted,
++                        fontFamily = ZynzButtonFont,
++                        fontSize = 8.sp,
++                        textAlign = TextAlign.Center,
++                        maxLines = 2,
++                        overflow = TextOverflow.Ellipsis,
++                    )
++                }
++            }
++        }
++    }
++}
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzOreControls.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzOreControls.kt
+new file mode 100644
+index 0000000..26d0102
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzOreControls.kt
+@@ -0,0 +1,263 @@
++/*
++ * Zalith Launcher 2
++ * Copyright (C) 2025 MovTery <movtery228@qq.com> and contributors
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
++ */
++
++package com.movtery.zalithlauncher.ui.screens.content.zynz
++
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.interaction.MutableInteractionSource
++import androidx.compose.foundation.interaction.collectIsPressedAsState
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.RowScope
++import androidx.compose.foundation.layout.defaultMinSize
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.matchParentSize
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.selection.toggleable
++import androidx.compose.material3.ButtonColors
++import androidx.compose.material3.LocalContentColor
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.ProvideTextStyle
++import androidx.compose.material3.Slider
++import androidx.compose.material3.SliderState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.lerp
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.unit.dp
++import com.movtery.zalithlauncher.ui.theme.ZynzButtonFont
++
++// ---------------------------------------------------------------------------
++// Warna dan ukuran dipindahkan dari CSS prototipe (.zynz-switch, .zynz-slider)
++// ---------------------------------------------------------------------------
++
++private val SwitchOff = Color(0xFF55535D)
++private val SwitchOn = Color(0xFF438C30)
++private val SwitchOffBorder = Color(0x2BFFFFFF)
++private val SwitchOnBorder = Color(0xFF7FBE5D)
++private val ThumbFill = Color(0xFFD2D1D5)
++private val ThumbBorder = Color(0xFFF8F8F8)
++private val ThumbShadow = Color(0xFF555555)
++
++private val TrackEmpty = Color(0xFF54525D)
++private val TrackFill = Color(0xFF4B9834)
++private val TrackBorder = Color(0x2BFFFFFF)
++private val SliderThumbFill = Color(0xFFCFD0D2)
++private val SliderThumbRing = Color(0xFFF6F6F7)
++private val SliderThumbInner = Color(0xFFECECEF)
++private val SliderThumbShadow = Color(0xFF56545E)
++
++/** Saklar Ore: trek persegi 42x23dp, kenop persegi yang bergeser 19dp saat aktif. */
++@Composable
++fun OreSwitch(
++    checked: Boolean,
++    onCheckedChange: (Boolean) -> Unit,
++    modifier: Modifier = Modifier,
++    enabled: Boolean = true,
++) {
++    val progress by animateFloatAsState(
++        targetValue = if (checked) 1f else 0f,
++        animationSpec = tween(durationMillis = 150),
++        label = "OreSwitch"
++    )
++    Box(
++        modifier = modifier
++            .alpha(if (enabled) 1f else 0.5f)
++            .size(width = 42.dp, height = 23.dp)
++            .toggleable(
++                value = checked,
++                enabled = enabled,
++                role = Role.Switch,
++                onValueChange = onCheckedChange
++            )
++    ) {
++        Box(
++            Modifier
++                .matchParentSize()
++                .padding(2.dp)
++                .background(lerp(SwitchOff, SwitchOn, progress))
++                .border(1.dp, lerp(SwitchOffBorder, SwitchOnBorder, progress))
++        )
++        Box(
++            Modifier
++                .offset(x = 5.dp + 19.dp * progress, y = 5.dp)
++                .size(15.dp)
++        ) {
++            Box(Modifier.fillMaxSize().offset(y = 2.dp).background(ThumbShadow))
++            Box(Modifier.fillMaxSize().background(ThumbFill).border(1.dp, ThumbBorder))
++        }
++    }
++}
++
++/** Kenop slider: persegi 17x19dp berbingkai terang dengan bayangan bawah 2dp. */
++@Composable
++fun OreSliderThumb(enabled: Boolean = true) {
++    Box(
++        Modifier
++            .alpha(if (enabled) 1f else 0.5f)
++            .size(width = 17.dp, height = 21.dp)
++    ) {
++        Box(
++            Modifier
++                .size(width = 17.dp, height = 19.dp)
++                .offset(y = 2.dp)
++                .background(SliderThumbShadow)
++        )
++        Box(
++            Modifier
++                .size(width = 17.dp, height = 19.dp)
++                .background(SliderThumbFill)
++                .border(2.dp, SliderThumbRing)
++        ) {
++            Box(Modifier.matchParentSize().padding(2.dp).border(2.dp, SliderThumbInner))
++        }
++    }
++}
++
++/** Trek slider: tinggi 8dp, bagian terisi hijau, sisanya abu-abu, bingkai tipis. */
++@Composable
++fun OreSliderTrack(state: SliderState, enabled: Boolean = true) {
++    val range = state.valueRange
++    val span = (range.endInclusive - range.start).takeIf { it > 0f } ?: 1f
++    val fraction = ((state.value - range.start) / span).coerceIn(0f, 1f)
++    Box(
++        Modifier
++            .alpha(if (enabled) 1f else 0.5f)
++            .fillMaxWidth()
++            .height(8.dp)
++            .background(TrackEmpty)
++            .border(1.dp, TrackBorder)
++    ) {
++        Box(
++            Modifier
++                .fillMaxHeight()
++                .fillMaxWidth(fraction)
++                .background(TrackFill)
++        )
++    }
++}
++
++/** Slider Material dengan kenop dan trek Ore. */
++@Composable
++fun OreSlider(
++    value: Float,
++    onValueChange: (Float) -> Unit,
++    modifier: Modifier = Modifier,
++    enabled: Boolean = true,
++    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
++    steps: Int = 0,
++    onValueChangeFinished: (() -> Unit)? = null,
++) {
++    Slider(
++        value = value,
++        onValueChange = onValueChange,
++        modifier = modifier,
++        enabled = enabled,
++        valueRange = valueRange,
++        steps = steps,
++        onValueChangeFinished = onValueChangeFinished,
++        thumb = { OreSliderThumb(enabled) },
++        track = { OreSliderTrack(it, enabled) }
++    )
++}
++
++enum class OreTone { Green, Gray, Red }
++
++/** Memetakan warna tombol Material ke nada tombol Ore (utama = hijau, error = merah, lainnya = abu-abu). */
++@Composable
++fun oreToneOf(colors: ButtonColors): OreTone {
++    val scheme = MaterialTheme.colorScheme
++    return when (colors.containerColor) {
++        scheme.error, scheme.errorContainer -> OreTone.Red
++        scheme.primary -> OreTone.Green
++        else -> OreTone.Gray
++    }
++}
++
++/** Tombol bevel Ore (hijau/abu-abu/merah); tekan = cekung. */
++@Composable
++fun OreButtonSurface(
++    onClick: () -> Unit,
++    modifier: Modifier = Modifier,
++    enabled: Boolean = true,
++    tone: OreTone = OreTone.Green,
++    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
++    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
++    minWidth: androidx.compose.ui.unit.Dp = 64.dp,
++    minHeight: androidx.compose.ui.unit.Dp = 40.dp,
++    content: @Composable RowScope.() -> Unit,
++) {
++    val pressed by interactionSource.collectIsPressedAsState()
++    val fill: Color
++    val light: Color
++    val dark: Color
++    when {
++        !enabled -> { fill = OreColors.GrayDark; light = OreColors.PanelLight; dark = OreColors.Outline }
++        tone == OreTone.Green -> {
++            fill = if (pressed) OreColors.GreenDark else OreColors.Green
++            light = OreColors.GreenLight; dark = OreColors.GreenDark
++        }
++        tone == OreTone.Red -> {
++            fill = if (pressed) Color(0xFF6E1F1A) else Color(0xFFA8342C)
++            light = Color(0xFFD2574D); dark = Color(0xFF5A1713)
++        }
++        else -> {
++            fill = if (pressed) OreColors.GrayDark else OreColors.PanelLight
++            light = OreColors.Gray; dark = OreColors.Outline
++        }
++    }
++    Row(
++        modifier = modifier
++            .oreBevel(fill, light, dark, sunken = pressed && enabled)
++            .clickable(
++                interactionSource = interactionSource,
++                indication = null,
++                enabled = enabled,
++                role = Role.Button,
++                onClick = onClick
++            )
++            .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
++            .padding(contentPadding),
++        horizontalArrangement = Arrangement.Center,
++        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
++    ) {
++        CompositionLocalProvider(
++            LocalContentColor provides (if (enabled) OreColors.Text else OreColors.TextDisabled)
++        ) {
++            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontFamily = ZynzButtonFont)) {
++                content()
++            }
++        }
++    }
++}
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzSettings.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzSettings.kt
+index ad68fa4..60e963b 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzSettings.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/zynz/ZynzSettings.kt
+@@ -26,6 +26,7 @@ import androidx.compose.foundation.border
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxHeight
+@@ -106,7 +107,7 @@ fun ZynzSettingsSidebar(
+     Column(
+         modifier = modifier
+             .padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
+-            .width(190.dp)
++            .width(224.dp)
+             .fillMaxHeight()
+             .clip(shape)
+             .background(Color(0xEB1C1C24))
+@@ -133,6 +134,68 @@ fun ZynzSettingsSidebar(
+             }
+             SettingsTab(item, active = selected == item.key, onClick = { onSelect(item.key) })
+         }
++        // .zynz-settings-sidebar-foot
++        Spacer(Modifier.height(11.dp))
++        Box(Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp).background(Color(0x14FFFFFF)))
++        Column(Modifier.padding(start = 9.dp, top = 8.dp)) {
++            Text(stringResource(R.string.zynz_settings_foot_title), color = Color(0xFF777583), fontFamily = ZynzFont, fontSize = 8.sp)
++            Text(stringResource(R.string.zynz_settings_foot_line1), color = Color(0xFFAAA8B4), fontFamily = ZynzFont, fontSize = 8.sp)
++            Text(stringResource(R.string.zynz_settings_foot_line2), color = Color(0xFFAAA8B4), fontFamily = ZynzFont, fontSize = 8.sp)
++        }
++    }
++}
++
++/** Header halaman Settings (.zynz-settings-header): eyebrow, judul, deskripsi dan tombol BACK TO HOME. */
++@Composable
++fun ZynzSettingsPageHeader(
++    onBackHome: () -> Unit,
++    modifier: Modifier = Modifier,
++) {
++    Row(
++        modifier = modifier
++            .fillMaxWidth()
++            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp),
++        verticalAlignment = Alignment.Bottom,
++        horizontalArrangement = Arrangement.spacedBy(18.dp),
++    ) {
++        Column(Modifier.weight(1f)) {
++            Text(
++                stringResource(R.string.zynz_settings_page_eyebrow),
++                color = Color(0xFFA8DB86), fontFamily = ZynzButtonFont, fontSize = 9.sp,
++            )
++            Text(
++                stringResource(R.string.zynz_settings_page_title),
++                color = Color.White, fontFamily = ZynzFont, fontSize = 26.sp,
++                modifier = Modifier.padding(top = 3.dp),
++            )
++            Text(
++                stringResource(R.string.zynz_settings_page_desc),
++                color = Color(0xFFAAA7B5), fontFamily = ZynzFont, fontSize = 10.sp,
++                maxLines = 2, overflow = TextOverflow.Ellipsis,
++                modifier = Modifier.padding(top = 5.dp),
++            )
++        }
++        ZynzActionButton(text = stringResource(R.string.zynz_back_home), onClick = onBackHome)
++    }
++}
++
++/** .zynz-action-button: hijau, bingkai tipis dan bayangan bawah 3px. */
++@Composable
++private fun ZynzActionButton(text: String, onClick: () -> Unit) {
++    val shape = RoundedCornerShape(3.dp)
++    Box(Modifier.height(40.dp).clickable(onClick = onClick)) {
++        Box(Modifier.matchParentSize().padding(top = 3.dp).clip(shape).background(Color(0xFF23501B)))
++        Box(
++            modifier = Modifier
++                .height(37.dp)
++                .clip(shape)
++                .background(Color(0xFF4A9333))
++                .border(BorderStroke(1.dp, Color(0x33FFFFFF)), shape)
++                .padding(horizontal = 13.dp),
++            contentAlignment = Alignment.Center,
++        ) {
++            Text(text, color = Color.White, fontFamily = ZynzButtonFont, fontSize = 11.sp, maxLines = 1)
++        }
+     }
+ }
+ 
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/FpsChart.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/FpsChart.kt
+index 96c77d6..db8ac76 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/FpsChart.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/game/elements/FpsChart.kt
+@@ -104,7 +104,9 @@ fun FpsChart(
+     history: List<Int>,
+     fpsMax: Int,
+     fpsMin: Int,
+-    modifier: Modifier = Modifier
++    modifier: Modifier = Modifier,
++    squareShape: Boolean = false,
++    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+ ) {
+     val density = LocalDensity.current
+     CompositionLocalProvider(
+@@ -125,8 +127,8 @@ fun FpsChart(
+             modifier = modifier
+                 .width(170.dp)
+                 .height(95.dp)
+-                .clip(RoundedCornerShape(12.dp))
+-                .ba
