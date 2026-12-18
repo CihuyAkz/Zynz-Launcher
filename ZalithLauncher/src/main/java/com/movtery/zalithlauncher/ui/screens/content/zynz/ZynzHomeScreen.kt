@@ -261,6 +261,7 @@ fun ZynzHomeScreen(
                 onQuickPlayServer = onQuickPlayServer,
                 toVersionManage = toVersionManage,
                 toVersionSettings = toVersionSettings,
+                toCreateInstallation = toContent,
             )
         }
     }
@@ -360,12 +361,12 @@ private fun LaunchPanel(
     onQuickPlayServer: (Version?, String) -> Unit,
     toVersionManage: () -> Unit,
     toVersionSettings: () -> Unit,
+    toCreateInstallation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var address by rememberSaveable { mutableStateOf(launcherMMKV().getString(KEY_LAST_SERVER, "") ?: "") }
     var menuOpen by remember { mutableStateOf(false) }
     var serverDialog by remember { mutableStateOf(false) }
-    var rustDialog by remember { mutableStateOf(false) }
     val canPlay = version != null && version.isValid() && !isRefreshing
     val canJoin = canPlay && address.isNotBlank()
 
@@ -544,14 +545,14 @@ private fun LaunchPanel(
             onClick = { onLaunchGame(null) },
         )
         Spacer(Modifier.height(8.dp))
-        // Tombol awal Rust Edition: membuka pilihan API mesin (Horizon = segera hadir, Sunrise = tersedia).
+        // Tombol Try Rust Edition tetap ada, tetapi sekarang membuka layar pembuatan instalasi.
         OreButton(
             text = stringResource(R.string.zynz_try_rust),
-            onClick = { rustDialog = true },
+            onClick = toCreateInstallation,
             modifier = Modifier.fillMaxWidth(),
             style = OreButtonStyle.Secondary,
             leading = {
-                // Ferris (kepiting Rust), latar sudah transparan: hanya kepitingnya yang terlihat.
+                // Ikon Ferris tetap dipertahankan pada tombol Try Rust Edition.
                 Image(
                     painter = painterResource(R.drawable.ic_rust_ferris),
                     contentDescription = null,
@@ -561,10 +562,6 @@ private fun LaunchPanel(
                 Spacer(Modifier.width(8.dp))
             },
         )
-    }
-
-    if (rustDialog) {
-        RustEditionDialog(account = account, onDismiss = { rustDialog = false })
     }
 
     if (serverDialog) {

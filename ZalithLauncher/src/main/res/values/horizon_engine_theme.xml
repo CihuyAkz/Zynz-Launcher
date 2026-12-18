@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Jendela game mesin Rust: hitam, tanpa judul, memenuhi layar (sama dengan tema Starling). -->
-    <style name="Starling.Game" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
-</resources>

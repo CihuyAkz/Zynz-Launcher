@@ -367,31 +367,6 @@ fun ZynzCreateInstallationModal(
                 }
             }
 
-            //Horizon / Minecraft Rust: belum tersedia. Kartu nonaktif, tidak bisa dipilih dan tidak
-            //masuk ZLoader, jadi tidak memengaruhi pembuatan instalasi.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0x14FFFFFF))
-                    .border(BorderStroke(1.dp, Line), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ZT(
-                    stringResource(R.string.zynz_new_horizon_title), Color(0xFF8B8794), 10.sp,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(Color(0x33E5CB92))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) { ZT(stringResource(R.string.zynz_new_horizon_soon), Color(0xFFE5CB92), 8.sp, button = true) }
-            }
-            ZT(stringResource(R.string.zynz_new_horizon_note), Dim, 9.sp)
-
             //反馈信息行
             val feedbackText: String
             val feedbackColor: Color

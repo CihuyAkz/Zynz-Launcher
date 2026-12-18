@@ -36,20 +36,13 @@ workspace/
 .vscode/
 
 
-# Mesin Rust (Horizon/Starling): dipasang scripts/fetch-horizon-engine.sh dari Release, tidak disimpan di repo
-ZalithLauncher/src/starling/
 ZalithLauncher/src/main/assets/licenses/rust-engine/
 ZalithLauncher/src/main/jniLibs/arm64-v8a/libsunrise*.so
-ZalithLauncher/src/main/jniLibs/arm64-v8a/libstarling*.so
 ZalithLauncher/src/main/jniLibs/arm64-v8a/libadrenotools.so
 ZalithLauncher/src/main/jniLibs/arm64-v8a/libhook_impl.so
 ZalithLauncher/src/main/jniLibs/arm64-v8a/libmain_hook.so
 ZalithLauncher/src/main/jniLibs/arm64-v8a/libfile_redirect_hook.so
 ZalithLauncher/src/main/jniLibs/arm64-v8a/libemutls.so
 ZalithLauncher/src/main/jniLibs/arm64-v8a/libzynz_cxx_shared.so
-.horizon-engine-installed
-.horizon-engine-libs
 .engine-work/
 # Hasil build di dalam sumber mesin lokal
-engine/starling/target/
-engine/starling/**/__pycache__/
