@@ -1,205 +1,97 @@
 
-name: MediaFire to Main Branch
+name: Download Direct Link to Repository
 
 on:
   workflow_dispatch:
     inputs:
       download_url:
-        description: "MediaFire Direct Download URL"
+        description: "Masukkan Direct Download URL"
         required: true
         type: string
-        default: "https://download1346.mediafire.com/jdce2hjenmxgewqLt5T6k3qVCQLpPuZwuQ_14Bbe4JkgF0Ayjt_9VofaqPYVWzouNkN6acP3ly7HvwtcOQn6Vyq0IpdOaZg9axQ5aQugGqjXewFnq06uWQ82FyTlhXVpbbW9rOT26KPnAPGC00_mTgkNnk-JzwbbRVYHqI16ioTF/fpb3vk2n6ov3wtg/Zalith2_Zynz_v14_FINAL.zip"
+      file_name:
+        description: "Nama file (kosongkan untuk menggunakan nama otomatis)"
+        required: false
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  upload:
+  download:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Main Branch
+      - name: Checkout Repository
         uses: actions/checkout@v4
-        with:
-          ref: main
-          token: ${{ secrets.REPO_TOKEN }}
-          fetch-depth: 0
 
-      - name: Check Branch
-        run: |
-          if [[ "$GITHUB_REF_NAME" != "main" ]]; then
-            echo "::error::Run this workflow on main branch."
-            exit 1
-          fi
-
-      - name: Download MediaFire
+      - name: Tentukan Nama File
+        id: file
         env:
           DOWNLOAD_URL: ${{ inputs.download_url }}
+          FILE_NAME: ${{ inputs.file_name }}
         run: |
-          set -euo pipefail
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import PurePosixPath
+          from urllib.parse import urlparse, unquote
 
-          python3 -c '
-          import sys
-          from urllib.parse import urlparse
+          url = os.environ["DOWNLOAD_URL"].strip()
+          parsed = urlparse(url)
 
-          u = urlparse(sys.argv[1])
-          h = u.hostname or ""
+          if parsed.scheme != "https" or not parsed.netloc:
+              raise SystemExit("URL harus berupa link HTTPS yang valid.")
 
-          if u.scheme != "https" or not (
-              h == "mediafire.com" or h.endswith(".mediafire.com")
-          ):
-              sys.exit("Invalid MediaFire URL")
-          ' "$DOWNLOAD_URL"
+          name = os.environ.get("FILE_NAME", "").strip()
 
-          FILE="$RUNNER_TEMP/Zalith2_Zynz_v14_FINAL.zip"
+          if not name:
+              name = unquote(PurePosixPath(parsed.path).name)
 
-          curl -fL \
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ ()-]{0,179}", name):
+              raise SystemExit("Nama file tidak valid.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"name={name}\n")
+
+          print(f"Nama file: {name}")
+          PY
+
+      - name: Download File
+        env:
+          DOWNLOAD_URL: ${{ inputs.download_url }}
+          OUTPUT_FILE: ${{ steps.file.outputs.name }}
+        run: |
+          echo "Downloading: $OUTPUT_FILE"
+
+          curl \
+            --fail \
+            --location \
+            --show-error \
             --retry 3 \
             --retry-all-errors \
-            "$DOWNLOAD_URL" \
-            -o "$FILE"
+            --output "$OUTPUT_FILE" \
+            "$DOWNLOAD_URL"
 
-          echo "FILE=$FILE" >> "$GITHUB_ENV"
-
-      - name: Verify Original ZIP
-        run: |
-          set -euo pipefail
-
-          unzip -tq "$FILE"
-
-          SIZE=$(stat -c%s "$FILE")
-
-          if (( SIZE >= 2147483648 )); then
-            echo "::error::File exceeds preview asset limit."
+          if [ ! -s "$OUTPUT_FILE" ]; then
+            echo "Download gagal atau file kosong!"
             exit 1
           fi
 
-      - name: Create Temporary Preview
+          echo "Download berhasil!"
+
+      - name: Commit dan Push ke Repository
         env:
-          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
+          OUTPUT_FILE: ${{ steps.file.outputs.name }}
         run: |
-          set -euo pipefail
-
-          TAG="preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-
-          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
-
-          gh release create "$TAG" \
-            "$FILE" \
-            --title "PREVIEW - Zalith2 Zynz v14" \
-            --notes "Temporary preview before repository upload." \
-            --prerelease \
-            --target main
-
-      - name: Split ZIP into Parts
-        run: |
-          set -euo pipefail
-
-          mkdir -p downloads
-
-          PREFIX="downloads/Zalith2_Zynz_v14_FINAL.part-"
-
-          rm -f "${PREFIX}"*.zip
-
-          split \
-            -b 90M \
-            -d \
-            -a 2 \
-            --additional-suffix=.zip \
-            "$FILE" "$PREFIX"
-
-          echo "Generated parts:"
-          ls -lh "${PREFIX}"*.zip
-
-          sha256sum "$FILE" | \
-            awk '{print $1 "  Zalith2_Zynz_v14_FINAL.zip"}' \
-            > downloads/Zalith2_Zynz_v14_FINAL.zip.sha256
-
-      - name: Create Restore Script
-        run: |
-          set -euo pipefail
-
-          cat > downloads/restore.sh <<'SCRIPT'
-          #!/usr/bin/env bash
-          set -euo pipefail
-
-          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-          OUTPUT="$DIR/Zalith2_Zynz_v14_FINAL.zip"
-
-          PARTS=("$DIR"/Zalith2_Zynz_v14_FINAL.part-*.zip)
-
-          if [[ ! -f "${PARTS[0]}" ]]; then
-            echo "No ZIP parts found."
-            exit 1
-          fi
-
-          cat "${PARTS[@]}" > "$OUTPUT"
-
-          cd "$DIR"
-
-          sha256sum -c Zalith2_Zynz_v14_FINAL.zip.sha256
-
-          echo "ZIP successfully restored!"
-          SCRIPT
-
-          chmod +x downloads/restore.sh
-
-          cat > downloads/README.md <<'README'
-          # Zalith2 Zynz v14 FINAL
-
-          Original ZIP is split into multiple parts.
-
-          ## Restore ZIP
-
-          Run:
-
-          ```bash
-          bash downloads/restore.sh
-          ```
-
-          The original ZIP will be reconstructed and verified.
-          README
-
-          touch downloads/.gitignore
-
-          grep -qxF '/Zalith2_Zynz_v14_FINAL.zip' \
-            downloads/.gitignore || \
-            echo '/Zalith2_Zynz_v14_FINAL.zip' \
-            >> downloads/.gitignore
-
-      - name: Push Parts to Main
-        env:
-          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
-        run: |
-          set -euo pipefail
-
           git config user.name "github-actions[bot]"
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -A downloads/
+          git add -- "$OUTPUT_FILE"
 
-          if ! git diff --cached --quiet; then
-            git commit -m "Add Zalith2 Zynz v14 to main"
-
-            git pull --rebase origin main
-
-            git push origin HEAD:main
-          else
-            echo "No repository changes."
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk di-commit."
+            exit 0
           fi
 
-      - name: Delete Temporary Preview
-        if: success()
-        env:
-          GH_TOKEN: ${{ secrets.REPO_TOKEN }}
-        run: |
-          set -euo pipefail
-
-          gh release delete "$RELEASE_TAG" \
-            --cleanup-tag \
-            --yes
-
-          echo "Temporary preview deleted."
-          echo "All ZIP parts uploaded to main."
+          git commit -m "Download $OUTPUT_FILE"
+          git push
