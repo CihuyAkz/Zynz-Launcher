@@ -45,7 +45,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreAwareButton as Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -576,8 +576,11 @@ fun MemoryPreview(
     textColorOnMemory: Color = MaterialTheme.colorScheme.onPrimary,
     textColorOnBackground: Color = MaterialTheme.colorScheme.onSurface,
     usedText: @Composable (usedMemory: Double, totalMemory: Double) -> String,
-    previewText: (@Composable (preview: Double) -> String)? = null
+    previewText: (@Composable (preview: Double) -> String)? = null,
+    squareShape: Boolean = false
 ) {
+    //squareShape: sudut tajam untuk gaya Ore UI
+    val corner = if (squareShape) 0.dp else 12.dp
     val context = LocalContext.current
 
     //总内存、已使用内存（单位：MB）
@@ -610,7 +613,7 @@ fun MemoryPreview(
     Box(
         modifier = modifier
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(corner))
             .background(backgroundColor)
     ) {
         val usedText = usedText(usedMemory, totalMemory)
@@ -657,10 +660,10 @@ fun MemoryPreview(
                         .fillMaxWidth(usedRatio)
                         .clip(
                             RoundedCornerShape(
-                                topStart = 12.dp,
-                                bottomStart = 12.dp,
-                                topEnd = if (usedRatio == 1f) 12.dp else 0.dp,
-                                bottomEnd = if (usedRatio == 1f) 12.dp else 0.dp
+                                topStart = corner,
+                                bottomStart = corner,
+                                topEnd = if (usedRatio == 1f) corner else 0.dp,
+                                bottomEnd = if (usedRatio == 1f) corner else 0.dp
                             )
                         )
                         .background(mainColor),
@@ -691,10 +694,10 @@ fun MemoryPreview(
                             .fillMaxWidth(previewRatio)
                             .clip(
                                 RoundedCornerShape(
-                                    topStart = if (usedRatio == 0f) 12.dp else 0.dp,
-                                    bottomStart = if (usedRatio == 0f) 12.dp else 0.dp,
-                                    topEnd = if (previewRatio == 1f) 12.dp else 0.dp,
-                                    bottomEnd = if (previewRatio == 1f) 12.dp else 0.dp
+                                    topStart = if (usedRatio == 0f) corner else 0.dp,
+                                    bottomStart = if (usedRatio == 0f) corner else 0.dp,
+                                    topEnd = if (previewRatio == 1f) corner else 0.dp,
+                                    bottomEnd = if (previewRatio == 1f) corner else 0.dp
                                 )
                             )
                             .background(mainColor.copy(alpha = 0.5f)),

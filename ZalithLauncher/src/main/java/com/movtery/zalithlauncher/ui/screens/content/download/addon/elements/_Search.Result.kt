@@ -49,10 +49,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -94,6 +96,9 @@ import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.SmallOutlinedEditField
 import com.movtery.zalithlauncher.ui.components.marquee
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreColors
+import com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme
+import com.movtery.zalithlauncher.ui.screens.content.zynz.oreBevel
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -242,7 +247,7 @@ private fun PageController(
     page: AddonPage,
     shape: Shape = MaterialTheme.shapes.large,
     influencedByBackground: Boolean = true,
-    color: Color = cardColor(influencedByBackground),
+    color: Color = if (isZynzOreTheme()) OreColors.Panel else cardColor(influencedByBackground),
     contentColor: Color = onCardColor(),
     blur: Int = LauncherSettings.backgroundBlur.state,
     onPreviousPage: () -> Unit,
@@ -453,7 +458,7 @@ fun ResultProjectLayout(
     onQuickDownload: (() -> Unit)? = null,
     shape: Shape = MaterialTheme.shapes.large,
     influencedByBackground: Boolean = true,
-    color: Color = cardColor(influencedByBackground),
+    color: Color = if (isZynzOreTheme()) OreColors.Panel else cardColor(influencedByBackground),
     contentColor: Color = onCardColor(),
     blur: Int = LauncherSettings.backgroundBlur.state,
     onClick: () -> Unit = {}
@@ -465,7 +470,9 @@ fun ResultProjectLayout(
         scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
     }
 
-    Surface(
+    val ore = isZynzOreTheme()
+    OreOrSurface(
+        ore = ore,
         modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
         shape = shape,
         color = color,
@@ -474,7 +481,7 @@ fun ResultProjectLayout(
     ) {
         Row(
             modifier = Modifier
-                .backgroundGlass(blur, color, influencedByBackground)
+                .then(if (ore) Modifier else Modifier.backgroundGlass(blur, color, influencedByBackground))
                 .padding(all = 8.dp)
                 .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -483,7 +490,7 @@ fun ResultProjectLayout(
                 modifier = Modifier.align(Alignment.CenterVertically),
             ) {
                 AddonIcon(
-                    modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
+                    modifier = Modifier.clip(shape = RoundedCornerShape(if (ore) 0.dp else 10.dp)),
                     size = 72.dp,
                     iconUrl = iconUrl
                 )
@@ -642,6 +649,39 @@ fun ResultProjectLayout(
                 }
             }
         }
+    }
+}
+
+/** Kartu Ore (bevel piksel) pada tema ZYNZ, Surface Material biasa pada tema lain. */
+@Composable
+private fun OreOrSurface(
+    ore: Boolean,
+    modifier: Modifier,
+    shape: Shape,
+    color: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (ore) {
+        Box(
+            modifier = modifier
+                .oreBevel(OreColors.Panel, OreColors.PanelLight, OreColors.Outline)
+                .clickable(onClick = onClick)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides OreColors.Text) {
+                content()
+            }
+        }
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            color = color,
+            contentColor = contentColor,
+            onClick = onClick,
+            content = content
+        )
     }
 }
 

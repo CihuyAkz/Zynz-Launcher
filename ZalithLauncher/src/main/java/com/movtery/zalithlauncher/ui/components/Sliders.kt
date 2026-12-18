@@ -48,6 +48,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreSlider
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreSliderThumb
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreSliderTrack
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzOreScope
+import com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme
 import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
 import com.movtery.zalithlauncher.utils.math.addBigDecimal
 import com.movtery.zalithlauncher.utils.math.subtractBigDecimal
@@ -97,6 +102,7 @@ fun SimpleTextSlider(
         }
     }
 
+    ZynzOreScope {
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
@@ -112,15 +118,27 @@ fun SimpleTextSlider(
                 modifier = Modifier.weight(1f)
             )
         } else {
-            Slider(
-                value = value,
-                enabled = enabled,
-                onValueChange = { changeValue(it, false) },
-                onValueChangeFinished = onValueChangeFinished,
-                valueRange = valueRange,
-                steps = steps,
-                modifier = Modifier.weight(1f)
-            )
+            if (isZynzOreTheme()) {
+                OreSlider(
+                    value = value,
+                    enabled = enabled,
+                    onValueChange = { changeValue(it, false) },
+                    onValueChangeFinished = onValueChangeFinished,
+                    valueRange = valueRange,
+                    steps = steps,
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                Slider(
+                    value = value,
+                    enabled = enabled,
+                    onValueChange = { changeValue(it, false) },
+                    onValueChangeFinished = onValueChangeFinished,
+                    valueRange = valueRange,
+                    steps = steps,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
         Surface(
             modifier = Modifier
@@ -193,6 +211,7 @@ fun SimpleTextSlider(
         }
         appendContent()
     }
+    }
 }
 
 @Composable
@@ -207,6 +226,7 @@ fun IndicatorSlider(
     @IntRange(from = 0) steps: Int = 0,
     colors: SliderColors = SliderDefaults.colors()
 ) {
+    val ore = isZynzOreTheme()
     /** Slider顶部需要裁切的像素 */
     val sliderTopCut = with(LocalDensity.current) { 8.dp.toPx().toInt() }
     /** Slider底部需要裁切的像素 */
@@ -230,12 +250,27 @@ fun IndicatorSlider(
                 interactionSource = interactionSource,
                 colors = colors,
                 thumb = {
-                    SliderDefaults.Thumb(
-                        interactionSource = interactionSource,
-                        colors = colors,
-                        enabled = enabled,
-                        thumbSize = DpSize(4.0.dp, 18.5.dp)
-                    )
+                    if (ore) {
+                        OreSliderThumb(enabled)
+                    } else {
+                        SliderDefaults.Thumb(
+                            interactionSource = interactionSource,
+                            colors = colors,
+                            enabled = enabled,
+                            thumbSize = DpSize(4.0.dp, 18.5.dp)
+                        )
+                    }
+                },
+                track = { sliderState ->
+                    if (ore) {
+                        OreSliderTrack(sliderState, enabled)
+                    } else {
+                        SliderDefaults.Track(
+                            sliderState = sliderState,
+                            enabled = enabled,
+                            colors = colors
+                        )
+                    }
                 }
             )
         }

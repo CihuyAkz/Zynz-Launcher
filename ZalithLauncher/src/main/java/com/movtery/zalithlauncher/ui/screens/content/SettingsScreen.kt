@@ -65,6 +65,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.JavaManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.settings.LauncherSettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.settings.RendererSettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSettingsHeading
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSettingsPageHeader
 import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSettingsSidebar
 import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.onBack
@@ -89,7 +90,11 @@ fun SettingsScreen(
 
         if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
             //Zynz: sidebar kategori + judul kategori; isi tiap kategori tetap layar asli
-            Row(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+              ZynzSettingsPageHeader(
+                  onBackHome = { backStackViewModel.mainScreen.clearWith(NormalNavKey.LauncherMain) },
+              )
+              Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
                 ZynzSettingsSidebar(
                     selected = backStackViewModel.settingsScreen.currentKey,
@@ -111,6 +116,7 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f).fillMaxWidth()
                     )
                 }
+              }
             }
             return@BaseScreen
         }

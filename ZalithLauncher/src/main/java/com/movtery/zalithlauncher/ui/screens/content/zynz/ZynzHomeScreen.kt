@@ -20,6 +20,15 @@ package com.movtery.zalithlauncher.ui.screens.content.zynz
 
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -86,13 +95,25 @@ import com.movtery.zalithlauncher.ui.theme.ZynzFont
 
 private const val KEY_LAST_SERVER = "zynzLastServerAddress"
 
+// Warna dan ukuran dipindahkan dari CSS prototipe (.launch-panel, .top-nav, dst.)
 private val PanelShape = RoundedCornerShape(3.dp)
+private val LaunchPanelShape = RoundedCornerShape(7.dp)
+private val FieldShape = RoundedCornerShape(5.dp)
+private val NavShape = RoundedCornerShape(8.dp)
+private val NavItemShape = RoundedCornerShape(5.dp)
+private val HeaderButtonShape = RoundedCornerShape(7.dp)
+private val NavActive = Color(0xFF6744B2)
+private val HeaderGlass = Color(0x8014131D)
+private val HeaderBorder = Color(0x2BFFFFFF)
+private val FieldBg = Color(0x590D0C14)
+private val FieldBorder = Color(0x1FFFFFFF)
+private val LavenderText = Color(0xFFCBBBE3)
 
 /**
- * Layar Home Zynz, hasil konversi dari home-screen pada file HTML.
- * Semua kontrol memakai data dan aksi asli Zalith 2:
- * akun (AccountsManager), versi (VersionsManager), peluncuran (onLaunchGame)
- * dan quick-play server (onQuickPlayServer).
+ * Layar Home Zynz, disamakan dengan home-screen pada prototipe HTML:
+ * logo kiri atas, pil PLAY / CONTENT di tengah atas, tombol ACCOUNT + pengaturan
+ * di kanan atas, sambutan kiri bawah, dan panel peluncuran kanan bawah.
+ * Semua kontrol memakai data dan aksi asli Zalith 2.
  */
 @Composable
 fun ZynzHomeScreen(
@@ -102,6 +123,10 @@ fun ZynzHomeScreen(
     toVersionManage: () -> Unit,
     toVersionSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    toContent: () -> Unit = {},
+    toMultiplayer: () -> Unit = {},
+    toSettings: () -> Unit = {},
+    openFileManager: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
@@ -121,112 +146,211 @@ fun ZynzHomeScreen(
             videoUri = Uri.parse("android.resource://${context.packageName}/${R.raw.zynz_wallpaper}"),
             modifier = Modifier.fillMaxSize(),
         )
+        // .home-screen::before pada prototipe
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0x66101116), Color(0x00101116), Color(0xB3101116))
+                        listOf(Color(0x1A14141F), Color(0x1F0B1016), Color(0x8C080C0F))
                     )
                 )
         )
 
-        // Pratinjau pemain interaktif (ketuk, geser untuk memutar, mata mengikuti sentuhan)
+        // Pratinjau pemain interaktif (tambahan di luar prototipe)
         ZynzHomePlayer(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 32.dp, bottom = 8.dp)
-                .fillMaxHeight(0.68f)
-                .width(190.dp),
+                .padding(start = 32.dp, bottom = 72.dp)
+                .fillMaxHeight(0.58f)
+                .width(150.dp),
         )
 
-        // Logo + sambutan (kiri)
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 24.dp, top = 20.dp),
-        ) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
+            // Logo (kiri atas)
             Image(
                 painter = painterResource(R.drawable.zynz_brand),
                 contentDescription = "Zynz Launcher",
-                modifier = Modifier.height(54.dp),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 17.dp, top = 11.dp)
+                    .width(150.dp)
+                    .heightIn(max = 95.dp),
                 contentScale = ContentScale.Fit,
+                alignment = Alignment.TopStart,
             )
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = stringResource(R.string.zynz_welcome, account?.username ?: stringResource(R.string.zynz_player)),
-                color = Color.White,
-                fontFamily = ZynzButtonFont,
-                fontSize = 22.sp,
-            )
-            Text(
-                text = "ZYNZ LAUNCHER ${BuildConfig.VERSION_NAME}",
-                color = ZynzColors.Muted,
-                fontFamily = ZynzFont,
-                fontSize = 10.sp,
-            )
-        }
 
-        // Tombol akun (kanan atas)
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = 24.dp, top = 20.dp)
-                .clip3()
-                .background(ZynzColors.Panel)
-                .border(BorderStroke(1.dp, ZynzColors.Line), PanelShape)
-                .clickable(onClick = toAccountManage)
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val acc = account
-            if (acc != null) {
-                PlayerFace(account = acc, avatarSize = 26.dp)
-            } else {
-                Text("?", color = ZynzColors.Lime, fontFamily = ZynzButtonFont, fontSize = 16.sp)
-            }
-            Column {
-                Text(
-                    text = acc?.username ?: stringResource(R.string.account_add_new_account),
-                    color = Color.White,
-                    fontFamily = ZynzButtonFont,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (acc != null) {
-                    Text(
-                        text = getAccountTypeName(acc),
-                        color = ZynzColors.Muted,
-                        fontFamily = ZynzFont,
-                        fontSize = 8.sp,
+            // Pil navigasi (tengah atas)
+            ZynzTopNav(
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 17.dp),
+                onContent = toContent,
+                onMultiplayer = toMultiplayer,
+            )
+
+            // Tombol folder, ACCOUNT dan pengaturan (kanan atas)
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 18.dp, top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HeaderSquareButton(onClick = openFileManager) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_folder_filled),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                AccountButton(account = account, onClick = toAccountManage)
+                HeaderSquareButton(onClick = toSettings) {
+                    Image(
+                        painter = painterResource(R.drawable.zynz_gear),
+                        contentDescription = null,
+                        modifier = Modifier.size(29.dp),
+                        filterQuality = FilterQuality.None,
                     )
                 }
             }
-        }
 
-        // Panel peluncuran (kanan bawah)
-        LaunchPanel(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 24.dp, bottom = 24.dp)
-                .widthIn(max = 420.dp),
-            version = version,
-            versions = versions,
-            isRefreshing = isRefreshing,
-            onLaunchGame = onLaunchGame,
-            onQuickPlayServer = onQuickPlayServer,
-            toVersionManage = toVersionManage,
-            toVersionSettings = toVersionSettings,
+            // Sambutan (kiri bawah)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 28.dp, bottom = 30.dp),
+            ) {
+                val glow = Shadow(color = Color(0xBF000000), blurRadius = 24f)
+                Text(
+                    text = stringResource(R.string.zynz_welcome, account?.username ?: stringResource(R.string.zynz_player)),
+                    color = Color.White,
+                    fontFamily = ZynzFont,
+                    fontSize = 24.sp,
+                    style = TextStyle(shadow = glow),
+                )
+                Spacer(Modifier.height(8.dp))
+                Row {
+                    Text(
+                        text = "ZYNZ LAUNCHER ",
+                        color = Color(0xC7FFFFFF),
+                        fontFamily = ZynzFont,
+                        fontSize = 10.sp,
+                        style = TextStyle(shadow = glow),
+                    )
+                    Text(
+                        text = BuildConfig.VERSION_NAME,
+                        color = Color.White,
+                        fontFamily = ZynzFont,
+                        fontSize = 10.sp,
+                        style = TextStyle(shadow = glow),
+                    )
+                }
+            }
+
+            // Panel peluncuran (kanan bawah)
+            LaunchPanel(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 27.dp, bottom = 22.dp)
+                    .width(322.dp),
+                account = account,
+                version = version,
+                versions = versions,
+                isRefreshing = isRefreshing,
+                onLaunchGame = onLaunchGame,
+                onQuickPlayServer = onQuickPlayServer,
+                toVersionManage = toVersionManage,
+                toVersionSettings = toVersionSettings,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ZynzTopNav(
+    onContent: () -> Unit,
+    onMultiplayer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(NavShape)
+            .background(Color(0x8514131D))
+            .border(BorderStroke(1.dp, Color(0x21FFFFFF)), NavShape)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NavItem(text = stringResource(R.string.zynz_play), active = true, onClick = {})
+        NavItem(text = stringResource(R.string.zynz_nav_content), active = false, onClick = onContent)
+        NavItem(text = stringResource(R.string.terracotta).uppercase(), active = false, onClick = onMultiplayer)
+    }
+}
+
+@Composable
+private fun NavItem(text: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 34.dp)
+            .clip(NavItemShape)
+            .background(if (active) NavActive else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = if (active) Color.White else Color(0xFFE8E4ED),
+            fontFamily = ZynzButtonFont,
+            fontSize = 12.sp,
+            maxLines = 1,
         )
     }
 }
 
-private fun Modifier.clip3(): Modifier = this.then(Modifier.clip(PanelShape))
+@Composable
+private fun HeaderSquareButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(HeaderButtonShape)
+            .background(HeaderGlass)
+            .border(BorderStroke(1.dp, HeaderBorder), HeaderButtonShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+@Composable
+private fun AccountButton(account: com.movtery.zalithlauncher.game.account.Account?, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .height(38.dp)
+            .widthIn(min = 94.dp)
+            .clip(HeaderButtonShape)
+            .background(Color(0x9414131D))
+            .border(BorderStroke(1.dp, HeaderBorder), HeaderButtonShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        if (account != null) {
+            PlayerFace(account = account, avatarSize = 23.dp)
+        } else {
+            Text("?", color = Color.White, fontFamily = ZynzButtonFont, fontSize = 14.sp)
+        }
+        Text(
+            text = stringResource(R.string.zynz_account_button),
+            color = Color.White,
+            fontFamily = ZynzButtonFont,
+            fontSize = 9.sp,
+            maxLines = 1,
+        )
+    }
+}
 
 @Composable
 private fun LaunchPanel(
+    account: com.movtery.zalithlauncher.game.account.Account?,
     version: Version?,
     versions: List<Version>,
     isRefreshing: Boolean,
@@ -238,6 +362,8 @@ private fun LaunchPanel(
 ) {
     var address by rememberSaveable { mutableStateOf(launcherMMKV().getString(KEY_LAST_SERVER, "") ?: "") }
     var menuOpen by remember { mutableStateOf(false) }
+    var serverDialog by remember { mutableStateOf(false) }
+    var rustDialog by remember { mutableStateOf(false) }
     val canPlay = version != null && version.isValid() && !isRefreshing
     val canJoin = canPlay && address.isNotBlank()
 
@@ -245,144 +371,291 @@ private fun LaunchPanel(
         val target = address.trim()
         if (!canJoin || target.isEmpty()) return
         launcherMMKV().putString(KEY_LAST_SERVER, target).apply()
+        serverDialog = false
         onQuickPlayServer(version, target)
     }
 
     Column(
         modifier = modifier
-            .clip3()
-            .background(ZynzColors.Panel)
-            .border(BorderStroke(1.dp, ZynzColors.Line), PanelShape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .clip(LaunchPanelShape)
+            .background(Color(0xD1241D32))
+            .border(BorderStroke(1.dp, Color(0x38D8C5F2)), LaunchPanelShape)
+            .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 11.dp),
     ) {
-        // SERVER
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // SERVER  ..........  MANAGE
+        Row(Modifier.fillMaxWidth().padding(horizontal = 1.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.zynz_server),
-                color = ZynzColors.Muted, fontFamily = ZynzButtonFont, fontSize = 10.sp,
+                color = Color.White, fontFamily = ZynzButtonFont, fontSize = 12.sp,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 stringResource(R.string.zynz_manage),
-                color = ZynzColors.Lime, fontFamily = ZynzButtonFont, fontSize = 10.sp,
+                color = LavenderText, fontFamily = ZynzFont, fontSize = 9.sp,
                 modifier = Modifier.clickable(enabled = version != null, onClick = toVersionSettings),
             )
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                value = address,
-                onValueChange = { address = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                placeholder = {
-                    Text(stringResource(R.string.zynz_server_hint), fontFamily = ZynzFont, fontSize = 11.sp)
-                },
-                textStyle = MaterialTheme.typography.bodySmall,
-                shape = PanelShape,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0x33000000),
-                    unfocusedContainerColor = Color(0x33000000),
-                    focusedIndicatorColor = ZynzColors.Lime,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { joinServer() }),
-            )
-            Spacer(Modifier.size(8.dp))
-            Text(
-                text = stringResource(R.string.zynz_join),
-                color = if (canJoin) ZynzColors.Lime else ZynzColors.Muted.copy(alpha = 0.5f),
-                fontFamily = ZynzButtonFont, fontSize = 11.sp,
-                modifier = Modifier.clickable(enabled = canJoin, onClick = ::joinServer).padding(6.dp),
-            )
+        Spacer(Modifier.height(10.dp))
+
+        // Pemilih server
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 47.dp)
+                .clip(FieldShape)
+                .background(FieldBg)
+                .border(BorderStroke(1.dp, FieldBorder), FieldShape)
+                .clickable { serverDialog = true }
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(27.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x597B4FB7)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("◎", color = Color(0xFFE0CAFA), fontFamily = ZynzFont, fontSize = 17.sp)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = address.ifBlank { stringResource(R.string.zynz_select_server) },
+                    color = Color.White, fontFamily = ZynzButtonFont, fontSize = 11.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.zynz_choose_destination),
+                    color = Color(0xA8F1E7FA), fontFamily = ZynzFont, fontSize = 9.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text("›", color = Color(0xFFDFD2EF), fontFamily = ZynzFont, fontSize = 20.sp)
         }
+        Spacer(Modifier.height(9.dp))
 
-        HorizontalDivider(color = ZynzColors.Line)
-
-        // MINECRAFT VERSION
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Baris versi Minecraft + pemilih instance
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 53.dp)
+                .clip(FieldShape)
+                .background(FieldBg)
+                .border(BorderStroke(1.dp, FieldBorder), FieldShape)
+                .padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             if (version != null) {
-                VersionIconImage(version = version, modifier = Modifier.size(40.dp))
+                VersionIconImage(version = version, modifier = Modifier.size(35.dp))
             } else {
-                Image(painterResource(R.drawable.zynz_version_icon), null, Modifier.size(40.dp).alpha(0.6f))
+                Image(
+                    painter = painterResource(R.drawable.zynz_version_icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(35.dp).clip(RoundedCornerShape(2.dp)),
+                    contentScale = ContentScale.Crop,
+                    filterQuality = FilterQuality.None,
+                )
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.zynz_minecraft_version),
-                    color = ZynzColors.Muted, fontFamily = ZynzButtonFont, fontSize = 9.sp,
+                    color = Color.White, fontFamily = ZynzButtonFont, fontSize = 9.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Box {
-                    Column(Modifier.clickable { if (versions.isEmpty()) toVersionManage() else menuOpen = true }) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.zynz_no_instance).takeIf { version == null }
+                        ?: version?.getVersionName().orEmpty(),
+                    color = Color(0xA8F1E7FA), fontFamily = ZynzFont, fontSize = 8.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(Modifier.width(142.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 37.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Color(0x14FFFFFF))
+                        .border(BorderStroke(1.dp, Color(0x29FFFFFF)), RoundedCornerShape(3.dp))
+                        .clickable { if (versions.isEmpty()) toVersionManage() else menuOpen = true }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
                         Text(
                             text = version?.getVersionName() ?: stringResource(R.string.zynz_no_instance),
-                            color = Color.White, fontFamily = ZynzButtonFont, fontSize = 13.sp,
+                            color = Color.White, fontFamily = ZynzButtonFont, fontSize = 9.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             text = if (version != null && version.isValid()) version.getVersionSummary()
                             else stringResource(R.string.zynz_create_to_start),
-                            color = ZynzColors.Muted, fontFamily = ZynzFont, fontSize = 9.sp,
+                            color = Color(0xA8F1E7FA), fontFamily = ZynzFont, fontSize = 7.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        Text(
-                            stringResource(R.string.zynz_installed_instances),
-                            color = ZynzColors.Muted, fontFamily = ZynzButtonFont, fontSize = 9.sp,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        )
-                        versions.forEach { v ->
-                            DropdownMenuItem(
-                                text = { Text(v.getVersionName(), fontFamily = ZynzFont, fontSize = 12.sp) },
-                                onClick = {
-                                    if (v != version) VersionsManager.saveVersion(v)
-                                    menuOpen = false
-                                },
-                            )
-                        }
-                        HorizontalDivider(color = ZynzColors.Line)
+                    Text("⌄", color = Color(0xFFDFD2EF), fontFamily = ZynzFont, fontSize = 13.sp)
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    modifier = Modifier.background(Color(0xFA191722)),
+                ) {
+                    Text(
+                        stringResource(R.string.zynz_installed_instances),
+                        color = Color(0xFFAAA2B8), fontFamily = ZynzButtonFont, fontSize = 8.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                    versions.forEach { v ->
                         DropdownMenuItem(
-                            text = {
-                                Text(
-                                    "＋ " + stringResource(R.string.zynz_create_instance),
-                                    color = ZynzColors.Lime, fontFamily = ZynzButtonFont, fontSize = 11.sp,
-                                )
+                            text = { Text(v.getVersionName(), fontFamily = ZynzButtonFont, fontSize = 10.sp) },
+                            onClick = {
+                                if (v != version) VersionsManager.saveVersion(v)
+                                menuOpen = false
                             },
-                            onClick = { menuOpen = false; toVersionManage() },
                         )
                     }
+                    HorizontalDivider(color = ZynzColors.Line)
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                "＋ " + stringResource(R.string.zynz_create_instance),
+                                color = Color(0xFFF5EDFF), fontFamily = ZynzButtonFont, fontSize = 9.sp,
+                            )
+                        },
+                        onClick = { menuOpen = false; toVersionManage() },
+                    )
                 }
             }
         }
-        if (isRefreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (isRefreshing) {
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        Spacer(Modifier.height(12.dp))
 
-        // PLAY
+        OreButton(
+            text = stringResource(R.string.zynz_play),
+            enabled = canPlay,
+            onClick = { onLaunchGame(null) },
+        )
+        Spacer(Modifier.height(8.dp))
+        // Tombol awal Rust Edition: membuka pilihan API mesin (Horizon = segera hadir, Sunrise = tersedia).
+        OreButton(
+            text = stringResource(R.string.zynz_try_rust),
+            onClick = { rustDialog = true },
+            modifier = Modifier.fillMaxWidth(),
+            style = OreButtonStyle.Secondary,
+            leading = {
+                // Ferris (kepiting Rust), latar sudah transparan: hanya kepitingnya yang terlihat.
+                Image(
+                    painter = painterResource(R.drawable.ic_rust_ferris),
+                    contentDescription = null,
+                    modifier = Modifier.height(18.dp),
+                    contentScale = ContentScale.Fit,
+                )
+                Spacer(Modifier.width(8.dp))
+            },
+        )
+    }
+
+    if (rustDialog) {
+        RustEditionDialog(account = account, onDismiss = { rustDialog = false })
+    }
+
+    if (serverDialog) {
+        AlertDialog(
+            onDismissRequest = { serverDialog = false },
+            title = { Text(stringResource(R.string.zynz_select_server), fontFamily = ZynzButtonFont, fontSize = 14.sp) },
+            text = {
+                TextField(
+                    value = address,
+                    onValueChange = { address = it },
+                    singleLine = true,
+                    placeholder = {
+                        Text(stringResource(R.string.zynz_server_hint), fontFamily = ZynzFont, fontSize = 11.sp)
+                    },
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    shape = PanelShape,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color(0x33000000),
+                        unfocusedContainerColor = Color(0x33000000),
+                        focusedIndicatorColor = ZynzColors.Lime,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { joinServer() }),
+                )
+            },
+            confirmButton = {
+                Text(
+                    text = stringResource(R.string.zynz_join),
+                    color = if (canJoin) ZynzColors.Lime else ZynzColors.Muted.copy(alpha = 0.5f),
+                    fontFamily = ZynzButtonFont, fontSize = 12.sp,
+                    modifier = Modifier.clickable(enabled = canJoin, onClick = ::joinServer).padding(10.dp),
+                )
+            },
+            dismissButton = {
+                Text(
+                    text = stringResource(R.string.zynz_manage),
+                    color = LavenderText, fontFamily = ZynzFont, fontSize = 10.sp,
+                    modifier = Modifier
+                        .clickable(enabled = version != null) {
+                            serverDialog = false
+                            toVersionSettings()
+                        }
+                        .padding(10.dp),
+                )
+            },
+        )
+    }
+}
+
+/** Tombol "Ore" bergaya Minecraft: hijau, bingkai putih 3px dan bayangan bawah 6px. */
+@Composable
+private fun OreButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(55.dp)
+            .alpha(if (enabled) 1f else 0.42f)
+            .clickable(enabled = enabled, onClick = onClick),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(49.dp)
+                .align(Alignment.BottomCenter)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color(0xFF174917))
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp)
-                .clip3()
-                .background(
-                    Brush.verticalGradient(
-                        if (canPlay) listOf(ZynzColors.Lime, ZynzColors.LimeDark)
-                        else listOf(Color(0xFF3A3944), Color(0xFF2A2933))
-                    )
-                )
-                .border(BorderStroke(2.dp, Color(0x66000000)), PanelShape)
-                .clickable(enabled = canPlay) { onLaunchGame(null) },
+                .height(49.dp)
+                .align(Alignment.TopCenter)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color(0xFF3D8D2C))
+                .border(BorderStroke(3.dp, Color(0xFFF8F8F8)), RoundedCornerShape(2.dp))
+                .padding(3.dp)
+                .border(BorderStroke(2.dp, Color(0xFF73B952))),
             contentAlignment = Alignment.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_play_arrow_filled),
                     contentDescription = null,
-                    tint = if (canPlay) Color(0xFF0B2100) else ZynzColors.Muted,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    stringResource(R.string.zynz_play),
-                    color = if (canPlay) Color(0xFF0B2100) else ZynzColors.Muted,
-                    fontFamily = ZynzButtonFont, fontSize = 16.sp,
+                    text = text,
+                    color = Color.White,
+                    fontFamily = ZynzButtonFont,
+                    fontSize = 17.sp,
+                    style = TextStyle(shadow = Shadow(Color(0x38000000), blurRadius = 2f)),
                 )
             }
         }

@@ -1,0 +1,21 @@
+diff --git a/crates/sunrise-client-gameplay/src/game/starling/native_builds.rs b/crates/sunrise-client-gameplay/src/game/starling/native_builds.rs
+index 6aafe4ed..77263fe3 100644
+--- a/crates/sunrise-client-gameplay/src/game/starling/native_builds.rs
++++ b/crates/sunrise-client-gameplay/src/game/starling/native_builds.rs
+@@ -68,8 +68,15 @@ const SHOWN: usize = 4;
+ const ID: &str = "starling-native-builds";
+ 
+ // The hosted build service and prebuilt libraries currently target ARM64 only.
+-const SERVICE_SUPPORTED: bool = cfg!(target_arch = "aarch64");
++// Zynz Launcher: ZYNZ_EMBEDDED is set at build time when the app builds this game itself. A library from
++// the build service is made from the upstream source and profile, not this build, so it is not offered.
++const SERVICE_SUPPORTED: bool =
++    cfg!(target_arch = "aarch64") && option_env!("ZYNZ_EMBEDDED").is_none();
+ fn unsupported() -> String {
++    if option_env!("ZYNZ_EMBEDDED").is_some() {
++        return "Zynz Launcher builds this game itself. A native mod that is not built in can't be added on the phone."
++            .to_owned();
++    }
+     sunrise_client::lang::tr("starling.native_builds.arm64_only", &[])
+ }
+ 

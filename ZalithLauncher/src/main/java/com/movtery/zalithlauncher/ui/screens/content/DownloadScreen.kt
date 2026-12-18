@@ -68,8 +68,8 @@ import com.movtery.zalithlauncher.ui.screens.content.download.DownloadShadersScr
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.search.SearchIdScreen
 import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryIcon
 import com.movtery.zalithlauncher.ui.screens.content.elements.CategoryItem
-import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogNav
-import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogSidebar
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreCatalogRail
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreRailItem
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.onBack
@@ -167,32 +167,23 @@ private fun TabMenu(
     backScreenViewModel: ScreenBackStackViewModel,
 ) {
     if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
-        //Zynz: sidebar BROWSE CATALOG, tujuan navigasi sama persis dengan daftar asli di bawah
-        val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
-        val zynzItems = listOf(
-            ZynzCatalogNav(backScreenViewModel.downloadGameScreen, "⌂", R.string.download_category_game,
-                { stringResource(R.string.zynz_catalog_tag_game) }),
-            ZynzCatalogNav(backScreenViewModel.downloadModScreen, "⌘", R.string.download_category_mod,
-                { stringResource(R.string.zynz_catalog_tag_mods) }, dividerBefore = true),
-            ZynzCatalogNav(backScreenViewModel.downloadModPackScreen, "▦", R.string.download_category_modpack,
-                { stringResource(R.string.zynz_catalog_tag_packs) }),
-            ZynzCatalogNav(backScreenViewModel.downloadResourcePackScreen, "▧", R.string.download_category_resource_pack,
-                { stringResource(R.string.zynz_catalog_tag_textures) }),
-            ZynzCatalogNav(backScreenViewModel.downloadShadersScreen, "✧", R.string.download_category_shaders,
-                { stringResource(R.string.zynz_catalog_tag_graphics) }),
-            ZynzCatalogNav(backScreenViewModel.downloadSavesScreen, "◉", R.string.download_category_saves,
-                { stringResource(R.string.zynz_catalog_tag_saves) }),
-            ZynzCatalogNav(backScreenViewModel.downloadFavoritesScreen, "♡", R.string.download_category_favorites,
-                { stringResource(R.string.zynz_catalog_tag_favorites, FavoriteProjectsRepository.projects.size) },
-                dividerBefore = true),
-            ZynzCatalogNav(NormalNavKey.SearchId, "#", R.string.download_category_by_id,
-                { stringResource(R.string.zynz_catalog_tag_id) }),
+        //Zynz: rail kategori seperti Zalith 2 (urutan dan ikon sama), bergaya Ore UI
+        val oreCtx = rememberAnimatedContext(isVisible = isVisible)
+        val oreItems = listOf(
+            OreRailItem(backScreenViewModel.downloadGameScreen, R.drawable.ic_sports_esports_outlined, R.string.download_category_game),
+            OreRailItem(backScreenViewModel.downloadModPackScreen, R.drawable.ic_package_2_outlined, R.string.download_category_modpack),
+            OreRailItem(backScreenViewModel.downloadModScreen, R.drawable.ic_extension_outlined, R.string.download_category_mod, dividerBefore = true),
+            OreRailItem(backScreenViewModel.downloadResourcePackScreen, R.drawable.ic_format_paint_outlined, R.string.download_category_resource_pack),
+            OreRailItem(backScreenViewModel.downloadSavesScreen, R.drawable.ic_public, R.string.download_category_saves),
+            OreRailItem(backScreenViewModel.downloadShadersScreen, R.drawable.ic_lightbulb, R.string.download_category_shaders),
+            OreRailItem(NormalNavKey.SearchId, R.drawable.ic_card, R.string.download_category_by_id, dividerBefore = true),
+            OreRailItem(backScreenViewModel.downloadFavoritesScreen, R.drawable.ic_favorite_outlined, R.string.download_category_favorites),
         )
-        ZynzCatalogSidebar(
-            items = zynzItems,
+        OreCatalogRail(
+            items = oreItems,
             selected = backScreenViewModel.downloadScreen.currentKey,
             onSelect = { backStack.navigateOnce(it) },
-            modifier = modifier.animated(zynzCtx, from = AnimatedDirection.Left),
+            modifier = modifier.animated(oreCtx, from = AnimatedDirection.Left),
         )
         return
     }

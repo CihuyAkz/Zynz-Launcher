@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreSwitch
+import com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme
 
 @Composable
 fun DefaultSwitch(
@@ -45,6 +47,16 @@ fun DefaultSwitch(
     colors: SwitchColors = SwitchDefaults.colors(),
     interactionSource: MutableInteractionSource? = null
 ) {
+    //Tema ZYNZ: saklar piksel bergaya Ore UI (sama dengan prototipe)
+    if (isZynzOreTheme()) {
+        OreSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            enabled = enabled
+        )
+        return
+    }
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,

@@ -36,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.movtery.zalithlauncher.setting.LauncherSettings
@@ -601,6 +603,9 @@ private fun customDark(
     )
 }
 
+/** Faktor skala UI untuk tema ZYNZ (1f = ukuran asli). */
+private const val ZYNZ_UI_SCALE = 0.8f
+
 @Composable
 fun ZalithLauncherTheme(
     darkTheme: Boolean = isLauncherInDarkTheme(),
@@ -657,6 +662,14 @@ fun ZalithLauncherTheme(
         }
     }
 
+    // Tema ZYNZ: perkecil seluruh UI agar ukurannya sama dengan prototipe browser
+    val baseDensity = LocalDensity.current
+    val appDensity = remember(baseDensity, colorTheme) {
+        if (colorTheme == ColorThemeType.ZYNZ) {
+            Density(baseDensity.density * ZYNZ_UI_SCALE, baseDensity.fontScale)
+        } else baseDensity
+    }
+
     var currentDarkTheme by remember { mutableStateOf(darkTheme) }
     var currentDisplayScheme by remember { mutableStateOf(targetColorScheme) }
 
@@ -681,6 +694,7 @@ fun ZalithLauncherTheme(
         LocalBackgroundViewModel provides backgroundViewModel,
         LocalFestivals provides festivals,
         LocalOverscrollFactory provides MiuixOverscrollFactory,
+        LocalDensity provides appDensity,
     ) {
         MaterialExpressiveTheme(
             colorScheme = currentDisplayScheme,

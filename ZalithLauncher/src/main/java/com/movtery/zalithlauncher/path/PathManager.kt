@@ -28,6 +28,9 @@ import java.io.File
 
 private const val TAG = "PathManager"
 
+/** Nama folder data Zynz di penyimpanan internal (emulated/0). */
+private const val ZYNZ_DIR_NAME = ".Zynz"
+
 class PathManager {
     companion object {
         lateinit var DIR_FILES_PRIVATE: File
@@ -109,7 +112,10 @@ class PathManager {
 
         fun ensureExternalFilesDir(context: Context) {
             if (!::DIR_FILES_EXTERNAL.isInitialized) {
-                DIR_FILES_EXTERNAL = context.getExternalFilesDir(null) ?: run {
+                // Zynz: semua data (instance/versi, assets Minecraft, control, log, dst.) disimpan di
+                // /storage/emulated/0/.Zynz/ . Jika izin "semua file" belum diberikan, memakai folder lama.
+                val zynzDir = File(Environment.getExternalStorageDirectory(), ZYNZ_DIR_NAME)
+                DIR_FILES_EXTERNAL = zynzDir.takeIf { it.ensureDirectorySilently() } ?: context.getExternalFilesDir(null) ?: run {
                     // from FCL (commit 744156a)
                     val externalDir = File(Environment.getExternalStorageDirectory(), "Android/data/${context.packageName}/files")
                     if (externalDir.ensureDirectorySilently()) externalDir

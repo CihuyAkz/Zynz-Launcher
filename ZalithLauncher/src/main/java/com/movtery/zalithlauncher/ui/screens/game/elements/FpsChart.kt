@@ -104,7 +104,9 @@ fun FpsChart(
     history: List<Int>,
     fpsMax: Int,
     fpsMin: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    squareShape: Boolean = false,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
 ) {
     val density = LocalDensity.current
     CompositionLocalProvider(
@@ -125,8 +127,8 @@ fun FpsChart(
             modifier = modifier
                 .width(170.dp)
                 .height(95.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
+                .clip(RoundedCornerShape(if (squareShape) 0.dp else 12.dp))
+                .background(containerColor)
                 .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {

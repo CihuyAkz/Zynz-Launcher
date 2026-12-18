@@ -61,7 +61,10 @@ import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.Add
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.ResultListLayout
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.SearchAddonState
 import com.movtery.zalithlauncher.ui.screens.content.download.addon.elements.SearchFilter
-import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzCatalogSearchLayout
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzOreScope
+import com.movtery.zalithlauncher.ui.screens.content.zynz.oreFilterPadding
+import com.movtery.zalithlauncher.ui.screens.content.zynz.oreFilterPane
+import com.movtery.zalithlauncher.ui.screens.content.zynz.oreListPane
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.CancellationException
@@ -302,87 +305,14 @@ fun SearchAddonScreen(
         Triple(parentScreenKey, parentCurrentKey, false),
         Triple(screenKey, currentKey, false)
     ) { isVisible ->
-        if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
-            //Zynz: grid kartu + toolbar filter, memakai view model dan alur pencarian yang sama
-            val zynzCtx = rememberAnimatedContext(isVisible = isVisible)
-            val zynzVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
-            ZynzCatalogSearchLayout(
-                modifier = Modifier.animated(zynzCtx),
-                classes = platformClasses,
-                searchState = viewModel.searchResult,
-                platform = viewModel.searchPlatform,
-                enablePlatform = enablePlatform,
-                onPlatformChange = {
-                    viewModel.searchPlatform = it
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
-                    )
-                    onPlatformChange(it)
-                },
-                searchName = viewModel.searchFilter.searchName,
-                onSearchNameChange = { viewModel.updateNameFilter(it) },
-                onSearch = { viewModel.resetSearch() },
-                gameVersion = viewModel.searchFilter.gameVersion,
-                onGameVersionChange = { viewModel.updateVersionFilter(it) },
-                versionSuggestions = zynzVersions,
-                sortField = viewModel.searchFilter.sortField,
-                onSortFieldChange = {
-                    viewModel.researchWithFilter(viewModel.searchFilter.copy(sortField = it))
-                },
-                allCategories = categories,
-                categories = viewModel.searchFilter.categories,
-                onCategoriesChange = {
-                    viewModel.researchWithFilter(viewModel.searchFilter.copy(categories = it))
-                },
-                enableModLoader = enableModLoader,
-                modloaders = modloaders,
-                modloader = viewModel.searchFilter.modloader,
-                onModLoaderChange = {
-                    viewModel.researchWithFilter(viewModel.searchFilter.copy(modloader = it))
-                },
-                onResetFilters = {
-                    viewModel.researchWithFilter(PlatformSearchFilter())
-                },
-                onReload = { viewModel.search() },
-                onPreviousPage = { pageNumber ->
-                    previousPage(
-                        pageNumber = pageNumber,
-                        pages = viewModel.pages,
-                        index = viewModel.searchFilter.index,
-                        limit = viewModel.searchFilter.limit,
-                        onSuccess = { viewModel.searchResult = SearchAddonState.Success(it) },
-                        onSearch = { newIndex ->
-                            viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
-                            viewModel.search()
-                        }
-                    )
-                },
-                onNextPage = { pageNumber, isLastPage ->
-                    nextPage(
-                        pageNumber = pageNumber,
-                        isLastPage = isLastPage,
-                        pages = viewModel.pages,
-                        index = viewModel.searchFilter.index,
-                        limit = viewModel.searchFilter.limit,
-                        onSuccess = { viewModel.searchResult = SearchAddonState.Success(it) },
-                        onSearch = { newIndex ->
-                            viewModel.searchFilter = viewModel.searchFilter.copy(index = newIndex)
-                            viewModel.search()
-                        }
-                    )
-                },
-                swapToDownload = swapToDownload,
-                installedInfo = installedInfo,
-                onQuickDownload = onQuickDownload,
-                extraActions = extraFilter,
-            )
-        } else {
+        ZynzOreScope {
         Row {
             val resultCtx = rememberAnimatedContext(isVisible = isVisible)
             ResultListLayout(
                 modifier = Modifier
                     .fillMaxHeight()
                     .weight(7f)
+                    .oreListPane()
                     .animated(resultCtx),
                 classes = platformClasses,
                 searchState = viewModel.searchResult,
@@ -446,8 +376,9 @@ fun SearchAddonScreen(
                 modifier = Modifier
                     .fillMaxHeight()
                     .weight(3f)
+                    .oreFilterPane()
                     .animated(filterCtx, from = AnimatedDirection.Right),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp, end = 12.dp),
+                contentPadding = oreFilterPadding(PaddingValues(top = 12.dp, bottom = 12.dp, end = 12.dp)),
                 enablePlatform = enablePlatform,
                 searchPlatform = viewModel.searchPlatform,
                 onPlatformChange = {

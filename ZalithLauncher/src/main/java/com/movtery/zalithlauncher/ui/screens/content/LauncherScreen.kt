@@ -136,6 +136,10 @@ fun LauncherScreen(
     onQuickPlayServer: (Version?, String) -> Unit,
     onOpenLink: (String) -> Unit,
     startGuideOnce: (GuideKeys.Keys) -> Unit,
+    toContent: () -> Unit = {},
+    toMultiplayer: () -> Unit = {},
+    toSettings: () -> Unit = {},
+    openFileManager: () -> Unit = {},
 ) {
     LaunchedEffect(Unit) {
         //发起新手引导
@@ -165,6 +169,10 @@ fun LauncherScreen(
                 toVersionSettings = {
                     VersionsManager.currentVersion.value?.let { navigateToVersions(it) }
                 },
+                toContent = toContent,
+                toMultiplayer = toMultiplayer,
+                toSettings = toSettings,
+                openFileManager = openFileManager,
             )
             return@BaseScreen
         }

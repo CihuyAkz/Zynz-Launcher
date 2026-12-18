@@ -171,6 +171,11 @@ fun MainScreen(
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
     } else backgroundColor()
 
+    // Home tema ZYNZ memakai header sendiri (sama dengan prototipe), jadi TopBar disembunyikan.
+    // Catatan: taskRunning bernilai true saat TIDAK ada tugas; bar muncul lagi saat ada tugas berjalan.
+    val hideTopBar = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ &&
+            inLauncherScreen && taskRunning && !isTaskMenuExpanded
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = backgroundColor,
@@ -180,6 +185,7 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
+            if (!hideTopBar) {
             TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -219,6 +225,7 @@ fun MainScreen(
                     changeTasksExpandedState()
                 },
             )
+            }
 
             Box(
                 modifier = Modifier
@@ -347,7 +354,9 @@ private fun <E: TitledNavKey> TopBar(
                 val maxLines = 1
 
                 if (parent == null) {
-                    if (festivals.isEmpty()) {
+                    if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
+                        // Logo Zynz sudah tampil di layar Home, tanpa judul teks ganda
+                    } else if (festivals.isEmpty()) {
                         Text(
                             text = BuildKeys.LAUNCHER_NAME,
                             style = style,
@@ -589,7 +598,29 @@ private fun NavigationUI(
                         },
                         startGuideOnce = { keys ->
                             eventViewModel.sendStartGuideOnce(keys)
-                        }
+                        },
+                        toContent = {
+                            screenBackStackModel.navigateToDownload()
+                        },
+                        toMultiplayer = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NormalNavKey.Multiplayer
+                            )
+                        },
+                        toSettings = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = screenBackStackModel.settingsScreen
+                            )
+                        },
+                        openFileManager = {
+                            eventViewModel.sendEvent(
+                                EventViewModel.Event.OpenFileManager(
+                                    rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
+                                )
+                            )
+                        },
                     )
                 }
                 entry<NestedNavKey.Settings> { key ->

@@ -72,6 +72,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.ui.screens.content.elements.DisabledAlpha
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreButtonSurface
+import com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme
+import com.movtery.zalithlauncher.ui.screens.content.zynz.oreToneOf
 import kotlinx.coroutines.launch
 
 @Composable
@@ -93,6 +96,20 @@ fun ScalingActionButton(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "ButtonScale"
     )
+
+    //Tema ZYNZ: tombol bevel Ore UI (hijau = utama, abu-abu = sekunder, merah = berbahaya)
+    if (isZynzOreTheme()) {
+        OreButtonSurface(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            tone = oreToneOf(colors),
+            interactionSource = interactionSource,
+            contentPadding = contentPadding,
+            content = content
+        )
+        return
+    }
 
     Button(
         onClick = onClick,
@@ -129,6 +146,20 @@ fun ScalingIconButton(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "ButtonScale"
     )
+
+    if (isZynzOreTheme()) {
+        OreButtonSurface(
+            onClick = onClick,
+            modifier = modifier.size(size),
+            enabled = enabled,
+            tone = oreToneOf(colors),
+            interactionSource = interactionSource,
+            contentPadding = PaddingValues(0.dp),
+            minWidth = 0.dp,
+            minHeight = 0.dp,
+        ) { content() }
+        return
+    }
 
     Button(
         onClick = onClick,

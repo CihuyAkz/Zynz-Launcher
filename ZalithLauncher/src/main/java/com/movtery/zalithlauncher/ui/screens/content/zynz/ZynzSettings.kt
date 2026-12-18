@@ -26,6 +26,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -106,7 +107,7 @@ fun ZynzSettingsSidebar(
     Column(
         modifier = modifier
             .padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
-            .width(190.dp)
+            .width(224.dp)
             .fillMaxHeight()
             .clip(shape)
             .background(Color(0xEB1C1C24))
@@ -132,6 +133,68 @@ fun ZynzSettingsSidebar(
                 )
             }
             SettingsTab(item, active = selected == item.key, onClick = { onSelect(item.key) })
+        }
+        // .zynz-settings-sidebar-foot
+        Spacer(Modifier.height(11.dp))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 5.dp).height(1.dp).background(Color(0x14FFFFFF)))
+        Column(Modifier.padding(start = 9.dp, top = 8.dp)) {
+            Text(stringResource(R.string.zynz_settings_foot_title), color = Color(0xFF777583), fontFamily = ZynzFont, fontSize = 8.sp)
+            Text(stringResource(R.string.zynz_settings_foot_line1), color = Color(0xFFAAA8B4), fontFamily = ZynzFont, fontSize = 8.sp)
+            Text(stringResource(R.string.zynz_settings_foot_line2), color = Color(0xFFAAA8B4), fontFamily = ZynzFont, fontSize = 8.sp)
+        }
+    }
+}
+
+/** Header halaman Settings (.zynz-settings-header): eyebrow, judul, deskripsi dan tombol BACK TO HOME. */
+@Composable
+fun ZynzSettingsPageHeader(
+    onBackHome: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.zynz_settings_page_eyebrow),
+                color = Color(0xFFA8DB86), fontFamily = ZynzButtonFont, fontSize = 9.sp,
+            )
+            Text(
+                stringResource(R.string.zynz_settings_page_title),
+                color = Color.White, fontFamily = ZynzFont, fontSize = 26.sp,
+                modifier = Modifier.padding(top = 3.dp),
+            )
+            Text(
+                stringResource(R.string.zynz_settings_page_desc),
+                color = Color(0xFFAAA7B5), fontFamily = ZynzFont, fontSize = 10.sp,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 5.dp),
+            )
+        }
+        ZynzActionButton(text = stringResource(R.string.zynz_back_home), onClick = onBackHome)
+    }
+}
+
+/** .zynz-action-button: hijau, bingkai tipis dan bayangan bawah 3px. */
+@Composable
+private fun ZynzActionButton(text: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(3.dp)
+    Box(Modifier.height(40.dp).clickable(onClick = onClick)) {
+        Box(Modifier.matchParentSize().padding(top = 3.dp).clip(shape).background(Color(0xFF23501B)))
+        Box(
+            modifier = Modifier
+                .height(37.dp)
+                .clip(shape)
+                .background(Color(0xFF4A9333))
+                .border(BorderStroke(1.dp, Color(0x33FFFFFF)), shape)
+                .padding(horizontal = 13.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, color = Color.White, fontFamily = ZynzButtonFont, fontSize = 11.sp, maxLines = 1)
         }
     }
 }

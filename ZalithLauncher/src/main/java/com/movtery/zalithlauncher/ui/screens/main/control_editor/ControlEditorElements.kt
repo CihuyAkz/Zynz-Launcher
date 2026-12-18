@@ -133,12 +133,23 @@ fun MenuBox(
     opened: Boolean,
     onClick: () -> Unit
 ) {
+    val ore = com.movtery.zalithlauncher.ui.screens.content.zynz.isZynzOreTheme()
     FloatingBall(
         modifier = modifier,
         position = position,
         onPositionChanged = onPositionChanged,
-        onClick = onClick
+        onClick = onClick,
+        color = if (ore) androidx.compose.ui.graphics.Color.Transparent
+        else androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f),
+        contentColor = if (ore) com.movtery.zalithlauncher.ui.screens.content.zynz.OreColors.Text
+        else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.95f),
+        shape = if (ore) androidx.compose.ui.graphics.RectangleShape
+        else androidx.compose.material3.MaterialTheme.shapes.medium
     ) {
+        if (ore) {
+            com.movtery.zalithlauncher.ui.screens.content.zynz.OreMenuIconBall(opened)
+            return@FloatingBall
+        }
         Box(
             modifier = Modifier
                 .padding(all = 2.dp)

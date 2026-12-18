@@ -200,6 +200,20 @@ val fetchLegalDocs by tasks.registering {
 
 tasks.named("preBuild") { dependsOn(fetchLegalDocs) }
 
+// ---- Mesin Rust: dipasang otomatis sebelum build ----
+// scripts/fetch-horizon-engine.sh mengambil mesin yang sudah dikompilasi dari Release repo ini dan menaruhnya di
+// jniLibs dan src/starling (docs/rust-engine.md). Tanpa Release-nya, tanpa jaringan, atau dengan HORIZON_ENGINE=off,
+// skrip hanya memberi tahu alasannya dan build berjalan seperti biasa tanpa mesin Rust.
+val fetchHorizonEngine by tasks.registering(Exec::class) {
+    group = "zynz"
+    description = "Memasang mesin Rust dari Release repo ini bila tersedia"
+    workingDir = rootDir
+    commandLine("bash", "scripts/fetch-horizon-engine.sh")
+    isIgnoreExitValue = true
+    onlyIf { File(rootDir, "scripts/fetch-horizon-engine.sh").isFile && System.getProperty("os.name").lowercase().contains("windows").not() }
+}
+tasks.named("preBuild") { dependsOn(fetchHorizonEngine) }
+
 androidComponents {
     onVariants { variant ->
         // 协议文件由 fetchLegalDocs 注入 build/legalAssets（fork/无密钥构建时该目录为空）
@@ -233,8 +247,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = zalithPackageName
-        applicationIdSuffix = ".v2"
+        // namespace (paket kode) tetap zalithPackageName; yang berubah hanya ID aplikasi
+        applicationId = "com.cihuyakz.zynzlauncher.v1"
         minSdk = 26
         targetSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -255,7 +269,6 @@ android {
         }
         debug {
             isMinifyEnabled = false
-            applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs.getByName("debugBuild")
         }
@@ -284,6 +297,16 @@ android {
     externalNativeBuild {
         ndkBuild {
             path = file("src/main/jni/Android.mk")
+        }
+    }
+
+    // Mesin Rust (Horizon/Starling): kelas Java, resource, dan aset dari paket mesinnya.
+    // scripts/fetch-horizon-engine.sh mengisi src/starling sebelum build; folder itu tidak ada di repo.
+    sourceSets {
+        getByName("main") {
+            java.srcDir("src/starling/java")
+            res.srcDir("src/starling/res")
+            assets.srcDir("src/starling/assets")
         }
     }
 
