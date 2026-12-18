@@ -19,6 +19,8 @@ jobs:
       OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
       CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
       LEGAL_DOCS_TOKEN: ${{ secrets.LEGAL_DOCS_TOKEN }}
+      REPO_TOKEN: ${{ secrets.REPO_TOKEN }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
 
   Upload-to-Release:
     needs: Build
