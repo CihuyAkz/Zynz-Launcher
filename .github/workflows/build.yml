@@ -18,10 +18,98 @@ on:
         required: false
       LEGAL_DOCS_TOKEN:
         required: false
+      REPO_TOKEN:
+        required: false
+      KEYSTORE_BASE64:
+        required: false
 
 jobs:
+  # Membuat keystore release secara otomatis (sekali saja) dan menyimpannya ke
+  # secret repo lewat REPO_TOKEN, sehingga tanda tangan APK konsisten antar build.
+  # Dipisah dari job build agar 5 job matrix tidak berebut membuat keystore berbeda.
+  keystore:
+    if: github.event_name != 'pull_request' && inputs.variant != 'Debug'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.REPO_TOKEN }}
+      PACK_PASS: ${{ secrets.REPO_TOKEN }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+
+    steps:
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Prepare release keystore
+        run: |
+          set -euo pipefail
+          mkdir -p ks
+          ALIAS="movtery_zalith"
+          valid=false
+
+          # 1) Pakai keystore yang sudah tersimpan di secret (bila masih valid)
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${STORE_PASSWORD:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > ks/zalith_launcher.jks || true
+            if keytool -list -keystore ks/zalith_launcher.jks \
+                 -storepass "$STORE_PASSWORD" -alias "$ALIAS" >/dev/null 2>&1; then
+              valid=true
+              PASS="$STORE_PASSWORD"
+              echo "Memakai keystore yang sudah tersimpan di secret."
+            fi
+          fi
+
+          # 2) Belum ada / tidak valid -> buat baru
+          if [ "$valid" != true ]; then
+            echo "Membuat keystore release baru..."
+            rm -f ks/zalith_launcher.jks
+            PASS="$(openssl rand -hex 24)"
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -noprompt \
+              -keystore ks/zalith_launcher.jks -storetype PKCS12 \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=Zynz Launcher, O=CihuyAkz, C=ID"
+
+            # Simpan permanen ke secret repo memakai REPO_TOKEN
+            if [ -n "${GH_TOKEN:-}" ]; then
+              if base64 -w0 ks/zalith_launcher.jks | gh secret set KEYSTORE_BASE64 --repo "$GITHUB_REPOSITORY" \
+                 && printf '%s' "$PASS" | gh secret set STORE_PASSWORD --repo "$GITHUB_REPOSITORY" \
+                 && printf '%s' "$PASS" | gh secret set KEY_PASSWORD --repo "$GITHUB_REPOSITORY"; then
+                echo "Keystore disimpan ke secret repo (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD)."
+              else
+                echo "::warning::Gagal menyimpan secret. Pastikan REPO_TOKEN punya izin menulis Secrets. Keystore hanya berlaku untuk run ini."
+              fi
+            else
+              echo "::warning::REPO_TOKEN kosong. Keystore tidak disimpan dan tanda tangan akan berbeda tiap build."
+            fi
+          fi
+
+          printf '%s' "$PASS" > ks/password
+
+      - name: Pack keystore for build jobs
+        run: |
+          if [ -z "${PACK_PASS:-}" ]; then
+            echo "::warning::REPO_TOKEN kosong, keystore tidak diteruskan ke job build (fallback ke keystore debug)."
+            exit 0
+          fi
+          mkdir -p signing
+          tar c ks | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+            -pass env:PACK_PASS -out signing/signing.enc
+
+      - name: Upload signing pack
+        if: env.PACK_PASS != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: signing-pack
+          path: signing/signing.enc
+          retention-days: 1
+
   build:
-    if: github.event_name != 'pull_request'
+    needs: keystore
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -40,6 +128,34 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
+
+      - name: Download signing pack
+        if: inputs.variant != 'Debug'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: signing-pack
+          path: signing
+
+      - name: Install release keystore
+        if: inputs.variant != 'Debug'
+        env:
+          PACK_PASS: ${{ secrets.REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -f signing/signing.enc ] && [ -n "${PACK_PASS:-}" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:PACK_PASS \
+              -in signing/signing.enc | tar x -C signing
+            cp signing/ks/zalith_launcher.jks ZalithLauncher/zalith_launcher.jks
+            PASS="$(cat signing/ks/password)"
+            echo "::add-mask::$PASS"
+            echo "STORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
+            rm -rf signing
+            echo "Keystore release terpasang."
+          else
+            echo "::warning::Signing pack tidak tersedia; build Release memakai fallback keystore debug."
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
