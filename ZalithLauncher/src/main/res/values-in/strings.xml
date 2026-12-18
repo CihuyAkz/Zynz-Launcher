@@ -1638,6 +1638,8 @@
     <string name="zynz_server_hint">Alamat server (mis. play.example.com)</string>
     <string name="zynz_join">GABUNG</string>
     <string name="zynz_try_rust">Coba Rust Edition!</string>
+    <string name="zynz_storage_title">Izin folder data</string>
+    <string name="zynz_storage_message">Zynz menyimpan semua datanya (instance, aset Minecraft, kontrol, dan log) di /storage/emulated/0/.Zynz/. Izinkan \"Akses semua file\" supaya folder itu bisa dibuat. Setelah diizinkan, launcher dimulai ulang satu kali.</string>
     <string name="zynz_rust_title">RUST EDITION</string>
     <string name="zynz_rust_choose">Pilih API mesin</string>
     <string name="zynz_rust_horizon">Horizon</string>

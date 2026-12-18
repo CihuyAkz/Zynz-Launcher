@@ -119,6 +119,8 @@ import com.movtery.zalithlauncher.ui.theme.backgroundColor
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTitleText
 import com.movtery.zalithlauncher.ui.theme.onBackgroundColor
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreTone
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreButtonSurface
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.festival.LocalFestivals
@@ -171,10 +173,10 @@ fun MainScreen(
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
     } else backgroundColor()
 
-    // Home tema ZYNZ memakai header sendiri (sama dengan prototipe), jadi TopBar disembunyikan.
-    // Catatan: taskRunning bernilai true saat TIDAK ada tugas; bar muncul lagi saat ada tugas berjalan.
-    val hideTopBar = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ &&
-            inLauncherScreen && taskRunning && !isTaskMenuExpanded
+    // Tema ZYNZ: tanpa TopBar hitam. Home punya header sendiri (pil PLAY/CONTENT, ACCOUNT, pengaturan), layar lain
+    // hanya mendapat deretan tombol kembali dan beranda yang transparan (ZynzBackBar).
+    val zynzTheme = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -185,7 +187,18 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            if (!hideTopBar) {
+            if (zynzTheme) {
+                if (!inLauncherScreen) {
+                    ZynzBackBar(
+                        onBack = {
+                            backDispatcher?.onBackPressed() ?: run {
+                                screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+                            }
+                        },
+                        onHome = toMainScreen
+                    )
+                }
+            } else {
             TopBar(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -902,6 +915,48 @@ private fun TaskItem(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Baris kembali dan beranda untuk tema ZYNZ: transparan, hanya dua tombol Ore (pengganti TopBar hitam). */
+@Composable
+private fun ZynzBackBar(
+    onBack: () -> Unit,
+    onHome: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, top = 8.dp, end = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        OreButtonSurface(
+            onClick = onBack,
+            tone = OreTone.Gray,
+            contentPadding = PaddingValues(0.dp),
+            minWidth = 38.dp,
+            minHeight = 34.dp,
+        ) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_arrow_back),
+                contentDescription = stringResource(R.string.generic_back)
+            )
+        }
+        OreButtonSurface(
+            onClick = onHome,
+            tone = OreTone.Gray,
+            contentPadding = PaddingValues(0.dp),
+            minWidth = 38.dp,
+            minHeight = 34.dp,
+        ) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_home_filled),
+                contentDescription = stringResource(R.string.generic_main_menu)
+            )
         }
     }
 }

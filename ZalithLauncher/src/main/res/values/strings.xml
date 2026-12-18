@@ -3254,6 +3254,8 @@
     <string name="zynz_server_hint">Server address (e.g. play.example.com)</string>
     <string name="zynz_join">JOIN</string>
     <string name="zynz_try_rust">Try Rust Edition!</string>
+    <string name="zynz_storage_title">Data folder permission</string>
+    <string name="zynz_storage_message">Zynz stores all its data (instances, Minecraft assets, controls and logs) in /storage/emulated/0/.Zynz/. Allow \"All files access\" so that folder can be created. After you allow it, the launcher restarts once.</string>
     <string name="zynz_rust_title">RUST EDITION</string>
     <string name="zynz_rust_choose">Choose the engine API</string>
     <string name="zynz_rust_horizon">Horizon</string>

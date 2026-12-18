@@ -67,6 +67,10 @@ open class BaseAppCompatActivity : FullScreenAppCompatActivity() {
     private fun checkStoragePermissions() {
         //检查所有文件管理权限
         checkStoragePermissionsForInit(this)
+        // Zynz: data disimpan di /storage/emulated/0/.Zynz, hanya di layar utama (bukan proses game)
+        if (this is com.movtery.zalithlauncher.ui.activities.MainActivity) {
+            com.movtery.zalithlauncher.utils.ZynzStorage.check(this)
+        }
     }
 
     protected fun runFinish() = run { finish() }

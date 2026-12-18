@@ -1,2 +1,5 @@
+APPLY.sh
+DELETED.txt
+README-DELTA.txt
 ZalithLauncher/src/main/res/drawable/ic_launcher_foreground.xml
 ZalithLauncher/src/main/res/drawable/ic_launcher_monochrome.xml
