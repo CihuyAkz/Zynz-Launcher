@@ -69,7 +69,12 @@ jobs:
       - name: Pasang Rust untuk Android dan cargo-ndk
         run: |
           COMMIT="$(grep -E '^commit=' horizon-engine.properties | cut -d= -f2 | tr -d '[:space:]')"
-          PIN="$(curl -fsSL "https://raw.githubusercontent.com/starling-client/starling/$COMMIT/tools/ci/rust-version" | tr -d '[:space:]')"
+          SRCDIR="$(grep -E '^source_dir=' horizon-engine.properties | cut -d= -f2 | tr -d '[:space:]')"
+          if [ -n "$SRCDIR" ] && [ -f "$SRCDIR/tools/ci/rust-version" ]; then
+            PIN="$(tr -d '[:space:]' < "$SRCDIR/tools/ci/rust-version")"
+          else
+            PIN="$(curl -fsSL "https://raw.githubusercontent.com/starling-client/starling/$COMMIT/tools/ci/rust-version" | tr -d '[:space:]')"
+          fi
           echo "Rust: $PIN"
           rustup toolchain install "$PIN" --profile minimal --component rust-src --target aarch64-linux-android
           rustup default "$PIN"
