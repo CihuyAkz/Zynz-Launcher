@@ -45,6 +45,29 @@ fun getKeyFromLocal(envKey: String, fileName: String? = null, default: String? =
     }
 }
 
+/** Password keystore release (dari secret CI / file lokal). */
+val releaseStorePassword = getKeyFromLocal("STORE_PASSWORD", ".store_password.txt").trim()
+val releaseKeyPassword = getKeyFromLocal("KEY_PASSWORD", ".key_password.txt").trim()
+
+/**
+ * True bila keystore release benar-benar bisa dibuka dengan password yang tersedia.
+ * Pada fork tanpa secret STORE_PASSWORD / KEY_PASSWORD yang cocok, build Release
+ * akan jatuh ke keystore debug alih-alih gagal di packageRelease.
+ */
+val canSignRelease: Boolean = runCatching {
+    val ks = java.security.KeyStore.getInstance(
+        file("zalith_launcher.jks"), releaseStorePassword.toCharArray()
+    )
+    ks.getKey("movtery_zalith", releaseKeyPassword.toCharArray()) != null
+}.getOrDefault(false)
+
+if (!canSignRelease) {
+    logger.warn(
+        "BUILD: keystore release tidak bisa dibuka (STORE_PASSWORD/KEY_PASSWORD kosong atau salah). " +
+        "Build Release ditandatangani dengan keystore debug."
+    )
+}
+
 fun File.sha1Hex(): String {
     val digest = MessageDigest.getInstance("SHA-1")
     inputStream().use { stream ->
@@ -234,9 +257,9 @@ android {
     signingConfigs {
         create("releaseBuild") {
             storeFile = file("zalith_launcher.jks")
-            storePassword = getKeyFromLocal("STORE_PASSWORD", ".store_password.txt")
+            storePassword = releaseStorePassword
             keyAlias = "movtery_zalith"
-            keyPassword = getKeyFromLocal("KEY_PASSWORD", ".key_password.txt")
+            keyPassword = releaseKeyPassword
         }
         create("debugBuild") {
             storeFile = file("zalith_launcher_debug.jks")
@@ -261,7 +284,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("releaseBuild")
+            signingConfig = signingConfigs.getByName(if (canSignRelease) "releaseBuild" else "debugBuild")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
