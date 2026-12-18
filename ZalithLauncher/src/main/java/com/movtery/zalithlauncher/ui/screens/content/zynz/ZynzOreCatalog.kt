@@ -62,6 +62,9 @@ fun isZynzOreTheme(): Boolean = LauncherSettings.launcherColorTheme.state == Col
 
 private fun TextStyle.ore() = copy(fontFamily = ZynzFont)
 
+/** Shapes() menuntut CornerBasedShape, bukan RectangleShape; sudut 0dp = persegi. */
+private val OreSquareShape: CornerBasedShape = RoundedCornerShape(0.dp)
+
 /**
  * Menimpa bentuk (tanpa sudut membulat), font piksel, dan warna Material
  * agar komponen katalog asli Zalith 2 tampil bergaya Ore UI.
@@ -89,11 +92,11 @@ fun ZynzOreScope(content: @Composable () -> Unit) {
             outlineVariant = OreColors.GrayDark,
         ),
         shapes = Shapes(
-            extraSmall = RectangleShape,
-            small = RectangleShape,
-            medium = RectangleShape,
-            large = RectangleShape,
-            extraLarge = RectangleShape,
+            extraSmall = OreSquareShape,
+            small = OreSquareShape,
+            medium = OreSquareShape,
+            large = OreSquareShape,
+            extraLarge = OreSquareShape,
         ),
         typography = t.copy(
             displayLarge = t.displayLarge.ore(), displayMedium = t.displayMedium.ore(), displaySmall = t.displaySmall.ore(),

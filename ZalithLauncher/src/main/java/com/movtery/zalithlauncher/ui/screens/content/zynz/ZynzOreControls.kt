@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -147,10 +147,13 @@ fun OreSliderThumb(enabled: Boolean = true) {
 
 /** Trek slider: tinggi 8dp, bagian terisi hijau, sisanya abu-abu, bingkai tipis. */
 @Composable
-fun OreSliderTrack(state: SliderState, enabled: Boolean = true) {
-    val range = state.valueRange
-    val span = (range.endInclusive - range.start).takeIf { it > 0f } ?: 1f
-    val fraction = ((state.value - range.start) / span).coerceIn(0f, 1f)
+fun OreSliderTrack(
+    state: SliderState,
+    valueRange: ClosedFloatingPointRange<Float>,
+    enabled: Boolean = true,
+) {
+    val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
+    val fraction = ((state.value - valueRange.start) / span).coerceIn(0f, 1f)
     Box(
         Modifier
             .alpha(if (enabled) 1f else 0.5f)
@@ -179,16 +182,22 @@ fun OreSlider(
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
-    Slider(
+    val state = rememberSliderState(
         value = value,
-        onValueChange = onValueChange,
+        steps = steps,
+        trackRange = valueRange,
+    )
+    Slider(
+        state = state,
+        onValueChange = {
+            onValueChange(it)
+            state.value = it
+        },
         modifier = modifier,
         enabled = enabled,
-        valueRange = valueRange,
-        steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         thumb = { OreSliderThumb(enabled) },
-        track = { OreSliderTrack(it, enabled) }
+        track = { OreSliderTrack(it, valueRange, enabled) }
     )
 }
 

@@ -263,7 +263,7 @@ fun IndicatorSlider(
                 },
                 track = { sliderState ->
                     if (ore) {
-                        OreSliderTrack(sliderState, enabled)
+                        OreSliderTrack(sliderState, valueRange, enabled)
                     } else {
                         SliderDefaults.Track(
                             sliderState = sliderState,

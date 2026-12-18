@@ -72,6 +72,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -204,7 +206,7 @@ fun ZynzHomeScreen(
                 AccountButton(account = account, onClick = toAccountManage)
                 HeaderSquareButton(onClick = toSettings) {
                     Image(
-                        painter = painterResource(R.drawable.zynz_gear),
+                        bitmap = ImageBitmap.imageResource(R.drawable.zynz_gear),
                         contentDescription = null,
                         modifier = Modifier.size(29.dp),
                         filterQuality = FilterQuality.None,
@@ -448,7 +450,7 @@ private fun LaunchPanel(
                 VersionIconImage(version = version, modifier = Modifier.size(35.dp))
             } else {
                 Image(
-                    painter = painterResource(R.drawable.zynz_version_icon),
+                    bitmap = ImageBitmap.imageResource(R.drawable.zynz_version_icon),
                     contentDescription = null,
                     modifier = Modifier.size(35.dp).clip(RoundedCornerShape(2.dp)),
                     contentScale = ContentScale.Crop,
