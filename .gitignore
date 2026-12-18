@@ -50,6 +50,3 @@ ZalithLauncher/src/main/jniLibs/arm64-v8a/libzynz_cxx_shared.so
 .horizon-engine-installed
 .horizon-engine-libs
 .engine-work/
-# Hasil build di dalam sumber mesin lokal
-engine/starling/target/
-engine/starling/**/__pycache__/

@@ -15,7 +15,7 @@ dan isolasi libc++ berjalan pada pustaka ELF arm64 asli. Yang belum: kompilasi R
 
 - Mesin dibangun dari sumber di GitHub Actions oleh `scripts/build-horizon-engine.sh`, memakai `packaging/android/build_apk.py`
   milik Starling (jalur yang sama dengan APK resminya), lalu `scripts/package-horizon-engine.py` mengemas pustaka `.so`, kelas Java,
-  resource nilai, dan aset APK-nya menjadi `rust-engine-arm64-v8a.zip` yang diterbitkan sebagai Release (`rust-engine-<commit>-p<patch>-<profil>-r<revisi>`, atau `-l<hash>-` di mode sumber lokal).
+  resource nilai, dan aset APK-nya menjadi `rust-engine-arm64-v8a.zip` yang diterbitkan sebagai Release (`rust-engine-<commit>-p<patch>-<profil>-r<revisi>`).
 - Gradle (`fetchHorizonEngine`) menjalankan `scripts/fetch-horizon-engine.sh` sebelum build: mengunduh paket, mencocokkan SHA-256 dan commit,
   lalu memasang pustaka ke `ZalithLauncher/src/main/jniLibs/arm64-v8a` dan kelas Java/resource/aset ke `ZalithLauncher/src/starling`
   (semuanya di `.gitignore`). Tanpa Release-nya APK tetap dibangun, hanya tanpa mesin Rust (dialognya menjelaskan alasannya).
@@ -30,25 +30,7 @@ dan isolasi libc++ berjalan pada pustaka ELF arm64 asli. Yang belum: kompilasi R
 - Folder game (dunia, resource pack, berkas Minecraft): `/storage/emulated/0/.Zynz/horizon` bila izin "akses semua file" diberikan,
   selain itu folder privat aplikasi.
 
-## Sumber lokal: `engine/starling`
-
-Sumber mesin sekarang ada di repo ini, di `engine/starling`, supaya mudah diubah langsung (`source_dir=engine/starling` di
-`horizon-engine.properties`). Build memakai folder itu apa adanya: tidak ada yang diambil dari GitHub dan tidak ada patch yang diterapkan lagi
-(kelimanya sudah tertanam). Tanda Release menjadi `rust-engine-<commit dasar>-l<hash isi folder>-<profil>-r<revisi>`, jadi mengubah satu
-berkas di `engine/starling` otomatis berarti mesin dibangun ulang (workflow "Bangun mesin Rust (Horizon)").
-
-- Yang disalin hanya yang dibutuhkan build mesin Android. Tidak disalin: `.git`, `.github`, `nix/`, `benchmarks/`, `roadmap/`, paket Windows/macOS/server.
-- Jendela launcher Starling (`launcher.rs`, `launcher_pages.rs`, `launcher_gesture.rs`, `chooser.rs` di `ha_launcher`) dibuang; yang tersisa adalah sisi
-  game. Folder `launcher/src` di akar `engine/starling` TIDAK dibuang: itu pelayar mod bersama yang dipakai crate `starling-catalog`.
-- `engine/starling/ZYNZ-CHANGES.md` mencatat semua beda dari upstream. `engine/starling/ZYNZ-LICENSES/` mengumpulkan semua lisensi (indeks di `README.md`-nya).
-- Mengosongkan `source_dir` mengembalikan mode lama (ambil commit upstream + `third_party/horizon-patches/<patch_set>`). Folder patch dipertahankan
-  untuk itu; mode lokal tidak membacanya, jadi mengubah patch di sana tidak berpengaruh pada mesin lokal.
-- Berhati-hati saat memperbarui dari upstream: pohon ini sudah menyimpang. Ambil perubahannya dengan `git diff` per berkas, jangan menimpa folder.
-- Belum dikompilasi: pembuangan UI launcher dan pohon ini baru terbukti oleh build pertama di Actions.
-
-## Perubahan Zynz pada sumber (`third_party/horizon-patches/zynz1`, mode lama)
-
-Bagian ini berlaku bila `source_dir` kosong. Di mode lokal isinya sudah tertanam di `engine/starling`.
+## Perubahan Zynz pada sumber (`third_party/horizon-patches/zynz1`)
 
 | Patch | Isi |
 |---|---|
@@ -56,9 +38,8 @@ Bagian ini berlaku bila `source_dir` kosong. Di mode lokal isinya sudah tertanam
 | 0002 | pemberitahuan pembaruan Starling mati (mesin ikut pembaruan Zynz) |
 | 0003 | layanan Compile mod native dari server pihak ketiga mati |
 | 0004 | client ID aplikasi Azure bukan milik Starling lagi: dibaca dari `ZYNZ_MSA_CLIENT_ID` saat build; kosong = login Microsoft "belum dikonfigurasi", akun offline tetap jalan |
-| 0005 | launcher bawaan Starling dilewati (lihat "Launcher Starling dilewati" di bawah) |
 
-`ZYNZ_EMBEDDED=1` diset saat build mesin; patch 0002, 0003, dan 0005 membacanya lewat `option_env!`, dan patch 0004 membaca `ZYNZ_MSA_CLIENT_ID`.
+`ZYNZ_EMBEDDED=1` diset saat build mesin; patch 0002 dan 0003 membacanya lewat `option_env!`, dan patch 0004 membaca `ZYNZ_MSA_CLIENT_ID`.
 
 ## Membangun mesin
 
@@ -74,17 +55,6 @@ scripts/fetch-horizon-engine.sh                  # pasang mesin dari Release
 scripts/fetch-horizon-engine.sh --bundle ZIP     # pasang dari paket di komputer
 scripts/fetch-horizon-engine.sh --remove         # lepas lagi
 ```
-
-## Launcher Starling dilewati
-
-Di build Zynz (`ZYNZ_EMBEDDED=1`) launcher bawaan Starling (`ha_launcher`: Play, katalog, profil, dll.) tidak pernah dibuka; menu Zynz yang menggantikannya. Perubahannya ada di patch 0005.
-
-- `ha_launcher::start` selalu memilih Game (bukan Launcher), pada instance yang disebut `android-launcher.json`.
-- `ha_launcher::back_to_launcher` tidak melakukan apa-apa: tombol "Launcher" di layar judul dan menu jeda cukup mengakhiri game, lalu activity selesai dan kembali ke Zynz.
-- Pertanyaan "Game atau Launcher" setelah penyiapan pertama (`setup/onboarding.rs`) dilewati.
-- Penyiapan file game pertama (unduh ~500 MiB, `no_resources.rs` dan `preparer.rs`) tetap berjalan di dalam game: itu yang menyiapkan Minecraft, jadi tidak dibuang.
-- Kelas Java `LauncherActivity`, `DiagnosticsActivity`, dan `WorkService` sengaja dibiarkan: bukan UI launcher, tetapi jalur mulai-ulang dan pemulihan game (`StarlingActivity.restart` memakainya).
-- Kode `ha_launcher` yang tak terjangkau tidak dihapus: modul gameplay lain (skin, katalog, wardrobe) masih memakainya.
 
 ## Cara kerja Sunrise (ringkas)
 
