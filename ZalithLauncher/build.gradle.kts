@@ -5,6 +5,7 @@ import groovy.json.JsonOutput
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.*
 
@@ -55,7 +56,7 @@ val releaseKeyPassword = getKeyFromLocal("KEY_PASSWORD", ".key_password.txt").tr
  * akan jatuh ke keystore debug alih-alih gagal di packageRelease.
  */
 val canSignRelease: Boolean = runCatching {
-    val ks = java.security.KeyStore.getInstance(
+    val ks = KeyStore.getInstance(
         file("zalith_launcher.jks"), releaseStorePassword.toCharArray()
     )
     ks.getKey("movtery_zalith", releaseKeyPassword.toCharArray()) != null
