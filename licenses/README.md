@@ -6,6 +6,8 @@ Zynz Launcher memakai beberapa lisensi, sesuai asal kodenya.
 |---|---|---|
 | Kode dan aset asli Zynz (di berkas tanpa header proyek lain) | MIT | `LICENSE` (root) |
 | Zalith Launcher 2 (Zynz adalah versi modifikasinya) | GPL-3.0 + syarat tambahan GPLv3 pasal 7 | `licenses/ZalithLauncher2-GPL-3.0.txt`, syarat tambahan di `README.md` |
+| Mesin Rust Starling / Sunrise | PolyForm Shield 1.0.0 + Sunrise Additional Terms | `engine/starling/LICENSE`, `engine/starling/LICENSING.md` |
+| Semua lisensi mesin di satu tempat | (indeks) | `engine/starling/ZYNZ-LICENSES/README.md` |
 | Pustaka pihak ketiga | Masing-masing | `README.md`, layar "open source" di aplikasi |
 
 ## Aplikasi hasil build

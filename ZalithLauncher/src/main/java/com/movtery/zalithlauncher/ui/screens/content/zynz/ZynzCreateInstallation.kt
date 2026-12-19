@@ -25,6 +25,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +73,7 @@ import com.movtery.zalithlauncher.game.addons.modloader.forgelike.forge.ForgeVer
 import com.movtery.zalithlauncher.game.addons.modloader.forgelike.neoforge.NeoForgeVersions
 import com.movtery.zalithlauncher.game.addons.modloader.optifine.OptiFineVersions
 import com.movtery.zalithlauncher.game.download.game.GameDownloadInfo
+import com.movtery.zalithlauncher.game.horizon.RustEdition
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.game.versioninfo.MinecraftVersion
 import com.movtery.zalithlauncher.game.versioninfo.MinecraftVersions
@@ -106,6 +111,8 @@ private sealed interface Resolved {
 @Composable
 fun ZynzCreateInstallationModal(
     onCreate: (GameDownloadInfo) -> Unit,
+    /** Dipanggil dengan nama instance bila mesin "Rust Edition" dipilih (tanpa unduhan versi/loader Java). */
+    onCreateEdition: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val allVersions by MinecraftVersions.allVersions.collectAsStateWithLifecycle()
@@ -130,6 +137,8 @@ fun ZynzCreateInstallationModal(
     }
 
     var loader by remember { mutableStateOf(ZLoader.Vanilla) }
+    // Mesin instance: false = Java biasa (JVM), true = Rust Edition (mesin Rust)
+    var edition by remember { mutableStateOf(false) }
     var pickerOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var allTab by remember { mutableStateOf(false) }
@@ -203,8 +212,11 @@ fun ZynzCreateInstallationModal(
     var name by remember { mutableStateOf("") }
     var editedByUser by remember { mutableStateOf(false) }
     val suffix = (resolved as? Resolved.Ready)?.suffix ?: ""
-    LaunchedEffect(mc, suffix, loader) {
-        if (!editedByUser && mc.isNotEmpty()) {
+    LaunchedEffect(mc, suffix, loader, edition) {
+        if (editedByUser) return@LaunchedEffect
+        if (edition) {
+            name = "Rust Edition ${RustEdition.MINECRAFT_VERSION}"
+        } else if (mc.isNotEmpty()) {
             name = if (suffix.isEmpty()) mc else "$mc $suffix"
         }
     }
@@ -220,7 +232,7 @@ fun ZynzCreateInstallationModal(
         else -> null
     }
     val ready = resolved as? Resolved.Ready
-    val canCreate = nameError == null && selected != null && ready != null
+    val canCreate = nameError == null && (edition || (selected != null && ready != null))
 
     Box(
         modifier = modifier
@@ -243,6 +255,35 @@ fun ZynzCreateInstallationModal(
         ) {
             ZT(stringResource(R.string.zynz_new_title), LimeC, 13.sp, button = true)
 
+            Label(stringResource(R.string.zynz_new_engine))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(false to R.string.zynz_new_engine_java, true to R.string.zynz_new_engine_edition).forEach { (isEdition, label) ->
+                    val on = edition == isEdition
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(if (on) Color(0x33A8DB86) else Field)
+                            .border(BorderStroke(1.dp, if (on) LimeC else Line), RoundedCornerShape(4.dp))
+                            .clickable { edition = isEdition }
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (isEdition) {
+                                Image(
+                                    painter = painterResource(R.drawable.ic_rust_ferris),
+                                    contentDescription = null,
+                                    modifier = Modifier.height(14.dp),
+                                    contentScale = ContentScale.Fit,
+                                )
+                            }
+                            ZT(stringResource(label), if (on) LimeC else Color.White, 10.sp)
+                        }
+                    }
+                }
+            }
+
             Label(stringResource(R.string.zynz_new_name))
             BasicTextField(
                 value = name,
@@ -259,133 +300,142 @@ fun ZynzCreateInstallationModal(
             )
             if (nameError != null) ZT(nameError, ErrorC, 9.sp)
 
-            Label(stringResource(R.string.zynz_new_version))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Field)
-                    .border(BorderStroke(1.dp, if (pickerOpen) LimeC else Line), RoundedCornerShape(4.dp))
-                    .clickable { pickerOpen = !pickerOpen }
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ZT(
-                    text = if (loadFailed) stringResource(R.string.zynz_new_versions_failed)
-                    else selected?.version?.id ?: stringResource(R.string.zynz_new_versions_loading),
-                    color = Color.White, size = 11.sp, modifier = Modifier.weight(1f),
-                )
-                ZT(if (pickerOpen) "▲" else "▼", Dim, 9.sp)
-            }
-
-            if (pickerOpen) {
-                Column(
+            if (!edition) {
+                Label(stringResource(R.string.zynz_new_version))
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(4.dp))
-                        .border(BorderStroke(1.dp, Line), RoundedCornerShape(4.dp))
-                        .padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .background(Field)
+                        .border(BorderStroke(1.dp, if (pickerOpen) LimeC else Line), RoundedCornerShape(4.dp))
+                        .clickable { pickerOpen = !pickerOpen }
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = TextStyle(color = Color.White, fontFamily = ZynzFont, fontSize = 11.sp),
-                        cursorBrush = SolidColor(LimeC),
-                        decorationBox = { inner ->
-                            Box {
-                                if (query.isEmpty()) ZT(stringResource(R.string.zynz_new_search), Dim, 11.sp)
-                                inner()
-                            }
-                        },
+                    ZT(
+                        text = if (loadFailed) stringResource(R.string.zynz_new_versions_failed)
+                        else selected?.version?.id ?: stringResource(R.string.zynz_new_versions_loading),
+                        color = Color.White, size = 11.sp, modifier = Modifier.weight(1f),
+                    )
+                    ZT(if (pickerOpen) "▲" else "▼", Dim, 9.sp)
+                }
+
+                if (pickerOpen) {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Field)
-                            .padding(horizontal = 10.dp, vertical = 9.dp),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pill(stringResource(R.string.zynz_new_tab_releases), !allTab) { allTab = false }
-                        Pill(stringResource(R.string.zynz_new_tab_all), allTab) { allTab = true }
-                    }
-                    val shown = remember(allVersions, query, allTab) {
-                        allVersions.filter { v ->
-                            (allTab || v.type == MinecraftVersion.Type.Release) &&
-                                    v.version.id.contains(query.trim(), ignoreCase = true)
+                            .border(BorderStroke(1.dp, Line), RoundedCornerShape(4.dp))
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = TextStyle(color = Color.White, fontFamily = ZynzFont, fontSize = 11.sp),
+                            cursorBrush = SolidColor(LimeC),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (query.isEmpty()) ZT(stringResource(R.string.zynz_new_search), Dim, 11.sp)
+                                    inner()
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Field)
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Pill(stringResource(R.string.zynz_new_tab_releases), !allTab) { allTab = false }
+                            Pill(stringResource(R.string.zynz_new_tab_all), allTab) { allTab = true }
                         }
-                    }
-                    if (shown.isEmpty()) {
-                        ZT(stringResource(R.string.zynz_new_no_match), Dim, 10.sp)
-                    } else {
-                        LazyColumn(modifier = Modifier.height(200.dp)) {
-                            items(shown, key = { it.version.id }) { v ->
-                                val on = v.version.id == mc
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(if (on) Color(0x33A8DB86) else Color.Transparent)
-                                        .clickable {
-                                            selected = v
-                                            pickerOpen = false
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 9.dp),
-                                ) {
-                                    ZT(v.version.id, if (on) LimeC else Color.White, 11.sp)
+                        val shown = remember(allVersions, query, allTab) {
+                            allVersions.filter { v ->
+                                (allTab || v.type == MinecraftVersion.Type.Release) &&
+                                        v.version.id.contains(query.trim(), ignoreCase = true)
+                            }
+                        }
+                        if (shown.isEmpty()) {
+                            ZT(stringResource(R.string.zynz_new_no_match), Dim, 10.sp)
+                        } else {
+                            LazyColumn(modifier = Modifier.height(200.dp)) {
+                                items(shown, key = { it.version.id }) { v ->
+                                    val on = v.version.id == mc
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(if (on) Color(0x33A8DB86) else Color.Transparent)
+                                            .clickable {
+                                                selected = v
+                                                pickerOpen = false
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 9.dp),
+                                    ) {
+                                        ZT(v.version.id, if (on) LimeC else Color.White, 11.sp)
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            Label(stringResource(R.string.zynz_new_loader))
-            val rows = ZLoader.entries.chunked(3)
-            rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    row.forEach { l ->
-                        val enabled = supported(l)
-                        val on = l == loader
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(if (on) Color(0x33A8DB86) else Field)
-                                .border(BorderStroke(1.dp, if (on) LimeC else Line), RoundedCornerShape(4.dp))
-                                .clickable(enabled = enabled) { loader = l }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            ZT(
-                                text = if (l == ZLoader.Vanilla) stringResource(R.string.zynz_new_vanilla) else loaderTitle(l),
-                                color = when { !enabled -> Color(0xFF6E6A78); on -> LimeC; else -> Color.White },
-                                size = 10.sp,
-                            )
+                Label(stringResource(R.string.zynz_new_loader))
+                val rows = ZLoader.entries.chunked(3)
+                rows.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { l ->
+                            val enabled = supported(l)
+                            val on = l == loader
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(if (on) Color(0x33A8DB86) else Field)
+                                    .border(BorderStroke(1.dp, if (on) LimeC else Line), RoundedCornerShape(4.dp))
+                                    .clickable(enabled = enabled) { loader = l }
+                                    .padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                ZT(
+                                    text = if (l == ZLoader.Vanilla) stringResource(R.string.zynz_new_vanilla) else loaderTitle(l),
+                                    color = when { !enabled -> Color(0xFF6E6A78); on -> LimeC; else -> Color.White },
+                                    size = 10.sp,
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            //反馈信息行
-            val feedbackText: String
-            val feedbackColor: Color
-            when {
-                selected == null -> { feedbackText = ""; feedbackColor = Dim }
-                resolved is Resolved.Loading -> {
-                    feedbackText = stringResource(R.string.zynz_new_fb_loading, loaderTitle(loader)); feedbackColor = Dim
+                //反馈信息行
+                val feedbackText: String
+                val feedbackColor: Color
+                when {
+                    selected == null -> { feedbackText = ""; feedbackColor = Dim }
+                    resolved is Resolved.Loading -> {
+                        feedbackText = stringResource(R.string.zynz_new_fb_loading, loaderTitle(loader)); feedbackColor = Dim
+                    }
+                    resolved is Resolved.NotFound -> {
+                        feedbackText = stringResource(R.string.zynz_new_fb_none, loaderTitle(loader), mc); feedbackColor = ErrorC
+                    }
+                    resolved is Resolved.Failed -> {
+                        feedbackText = stringResource(R.string.zynz_new_fb_failed, loaderTitle(loader)); feedbackColor = ErrorC
+                    }
+                    else -> {
+                        feedbackText = stringResource(R.string.zynz_new_fb_ready, ready?.label ?: ""); feedbackColor = Soft
+                    }
                 }
-                resolved is Resolved.NotFound -> {
-                    feedbackText = stringResource(R.string.zynz_new_fb_none, loaderTitle(loader), mc); feedbackColor = ErrorC
-                }
-                resolved is Resolved.Failed -> {
-                    feedbackText = stringResource(R.string.zynz_new_fb_failed, loaderTitle(loader)); feedbackColor = ErrorC
-                }
-                else -> {
-                    feedbackText = stringResource(R.string.zynz_new_fb_ready, ready?.label ?: ""); feedbackColor = Soft
-                }
+                if (feedbackText.isNotEmpty()) ZT(feedbackText, feedbackColor, 9.sp)
+            } else {
+                ZT(stringResource(R.string.zynz_new_edition_note, RustEdition.MINECRAFT_VERSION), Dim, 9.sp)
+                val uriHandler = LocalUriHandler.current
+                ZT(
+                    stringResource(R.string.zynz_rust_based_on), Dim, 9.sp,
+                    modifier = Modifier.clickable { uriHandler.openUri("https://github.com/sunrise-org/sunrise") },
+                )
             }
-            if (feedbackText.isNotEmpty()) ZT(feedbackText, feedbackColor, 9.sp)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -399,6 +449,7 @@ fun ZynzCreateInstallationModal(
                             //重置表单
                             editedByUser = false
                             loader = ZLoader.Vanilla
+                            edition = false
                             query = ""
                             pickerOpen = false
                             selected = allVersions.filter { it.type == MinecraftVersion.Type.Release }.maxOrNull()
@@ -410,7 +461,9 @@ fun ZynzCreateInstallationModal(
                     modifier = Modifier
                         .clip(RoundedCornerShape(4.dp))
                         .background(if (canCreate) LimeDark else Color(0xFF3A3846))
-                        .clickable(enabled = canCreate) { ready?.build?.invoke(name)?.let(onCreate) }
+                        .clickable(enabled = canCreate) {
+                            if (edition) onCreateEdition(name) else ready?.build?.invoke(name)?.let(onCreate)
+                        }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     ZT(stringResource(R.string.zynz_new_create), if (canCreate) Color.White else Color(0xFF6E6A78), 10.sp, button = true)

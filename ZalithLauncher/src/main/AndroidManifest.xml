@@ -231,6 +231,48 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+        <!--
+            Mesin Rust (Rust Edition). Kelas Java-nya TIDAK ada di repo: dipasang saat build bersama pustaka
+            native-nya oleh scripts/fetch-horizon-engine.sh. Tanpa paketnya activity ini tidak pernah dibuka karena
+            pemeriksaan ketersediaan di HorizonEngine menolaknya lebih dulu. Proses :rust sendiri, karena mesin
+            mengakhiri prosesnya bersama activity-nya. Nama kelas WAJIB persis ini (fungsi JNI terikat padanya).
+        -->
+        <activity
+            android:name="io.github.juanluci.starling.GameActivity"
+            android:exported="false"
+            android:process=":rust"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:resizeableActivity="false"
+            android:theme="@style/RustEdition.Game"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender">
+            <meta-data android:name="android.app.lib_name" android:value="sunrise_android" />
+            <meta-data android:name="android.app.func_name" android:value="starling_on_create" />
+        </activity>
+        <!-- Memulai ulang mesin (mis. setelah ganti API grafis) lewat activity ini, di prosesnya sendiri. -->
+        <activity
+            android:name="io.github.juanluci.starling.LauncherActivity"
+            android:exported="false"
+            android:process=":rustlauncher"
+            android:taskAffinity="${applicationId}.rustlauncher"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name="io.github.juanluci.starling.DiagnosticsActivity"
+            android:exported="false"
+            android:process=":diagnostics"
+            android:theme="@style/RustEdition.Game"
+            android:hardwareAccelerated="false" />
+        <service
+            android:name="io.github.juanluci.starling.WorkService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!--
+            Sengaja TANPA provider UpdateProvider milik mesin: provider dibuat saat proses aplikasi mulai, dan kelasnya
+            tidak ada bila build ini tanpa mesin Rust, yang membuat aplikasi langsung tertutup. Akibatnya tombol
+            "Share latest ZIP" di layar diagnostik mesin tidak bisa membagikan berkas; "Export" tetap jalan.
+        -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${packageName}.provider"

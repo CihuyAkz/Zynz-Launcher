@@ -59,6 +59,9 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.game.horizon.HorizonEngine
+import com.movtery.zalithlauncher.game.horizon.getEditionGameDir
+import com.movtery.zalithlauncher.game.horizon.isRustEdition
 import com.movtery.zalithlauncher.game.account.accountErrorText
 import com.movtery.zalithlauncher.game.account.auth_server.AuthServerHelper
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
@@ -288,6 +291,14 @@ fun LaunchGameOperation(
                 }
 
                 val quickPlay = operation.quickPlay
+
+                //Instance Rust Edition (mesin Rust): tanpa JVM, renderer, atau pemeriksaan plugin. Akun boleh kosong,
+                //mesin punya layar akunnya sendiri. Folder game milik instance ini ikut dikirim ke mesin.
+                if (version.isRustEdition()) {
+                    launchGameViewModel.updateOperation(LaunchGameOperation.None)
+                    HorizonEngine.launch(activity, AccountsManager.currentAccountFlow.value, version.getEditionGameDir())
+                    return@LaunchedEffect
+                }
 
                 AccountsManager.currentAccountFlow.value ?: run {
                     launchGameViewModel.updateOperation(LaunchGameOperation.NoAccount)

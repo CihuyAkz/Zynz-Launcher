@@ -160,10 +160,21 @@ public class StarlingActivity extends NativeActivity {
     /** The game has drawn: the window may show (firstFrame). */
     private volatile boolean drawn;
 
+    /** Zynz Launcher: Intent extra with the game folder of the launcher instance (HorizonEngine.EXTRA_GAME_DIR). */
+    static final String EXTRA_GAME_DIR = "zynz_game_dir";
+
+    /** Zynz Launcher: the instance's game folder, or null for the shared default. Set once per process, before the
+     *  game starts; the engine runs in its own process (:rust), so this never leaks into the launcher. */
+    static volatile String instanceFolder;
+
     /** Shared storage's Starling folder when the player allowed the app to use it, else null:
      *  StarlingDev for Starling Dev (build_apk.py --dev) and StarlingPreview for Starling Preview
      *  (--preview), which keep out of the release's. */
     static String sharedFolder(Context context) {
+        // Zynz Launcher: an instance made in the launcher has its own game folder, sent with the launch Intent
+        // (see onCreate). It wins over the shared default so each instance keeps its own worlds and settings.
+        String instance = instanceFolder;
+        if (instance != null) return instance;
         boolean allowed = Build.VERSION.SDK_INT >= 30
                 ? Environment.isExternalStorageManager()
                 : context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -200,6 +211,9 @@ public class StarlingActivity extends NativeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         StartupRecovery.begin(this);
         loadGame();
+        // Zynz Launcher: choose the instance's game folder (or none) before anything asks for sharedFolder.
+        String instanceDir = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_GAME_DIR);
+        instanceFolder = (instanceDir == null || instanceDir.isEmpty()) ? null : instanceDir;
         // Before super.onCreate starts the game's thread, which reads it first thing.
         onStorage(sharedFolder(this));
         super.onCreate(savedInstanceState);
