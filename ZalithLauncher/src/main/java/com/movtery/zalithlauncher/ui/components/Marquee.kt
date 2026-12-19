@@ -28,15 +28,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Measurable
@@ -79,19 +80,15 @@ fun Modifier.marquee(
 ): Modifier {
     require(velocity > 0.dp) { "velocity must be greater than zero." }
     require(repeatDelayMillis >= 0) { "repeatDelayMillis must not be negative." }
-    val fadeLayer = if (fadingEdges) {
-        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    } else {
-        Modifier
-    }
-    return this
-        .then(fadeLayer)
-        .then(MarqueeModifierElement(
+    //不再给每一段文字都套一层离屏图层：只有文字溢出、真正需要淡化边缘时，才在绘制阶段临时开一层
+    return this.then(
+        MarqueeModifierElement(
             iterations = iterations,
             velocity = velocity,
             repeatDelayMillis = repeatDelayMillis,
             fadingEdges = fadingEdges
-        ))
+        )
+    )
 }
 
 private data class MarqueeModifierElement(
@@ -231,23 +228,47 @@ private class MarqueeModifierNode(
     override fun ContentDrawScope.draw() {
         val contentWidthPx = contentWidth.toFloat()
         val containerWidthPx = containerWidth.toFloat()
+
+        //文字没有溢出：不需要滚动、裁切或淡化，直接绘制（菜单里绝大多数文字都走这条路径，没有额外图层开销）
+        if (contentWidthPx <= containerWidthPx) {
+            drawContent()
+            return
+        }
+
+        if (!fadingEdges) {
+            drawMarqueeContent(contentWidthPx, containerWidthPx)
+            return
+        }
+
+        //溢出且需要淡化边缘：边缘用 DstOut 擦除，必须在独立图层里绘制，只在这时才开离屏图层
+        drawIntoCanvas { canvas ->
+            val bounds = Rect(0f, 0f, size.width, size.height)
+            canvas.saveLayer(bounds, Paint())
+            drawMarqueeContent(contentWidthPx, containerWidthPx)
+            drawMarqueeFades(contentWidthPx, containerWidthPx)
+            canvas.restore()
+        }
+    }
+
+    private fun ContentDrawScope.drawMarqueeContent(contentWidthPx: Float, containerWidthPx: Float) {
         val offsetPx = offset.value
         val direction = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
 
         clipRect(0f, 0f, containerWidthPx, size.height) {
-            translate(left = -direction * offsetPx) { this@draw.drawContent() }
+            translate(left = -direction * offsetPx) { this@drawMarqueeContent.drawContent() }
             val gap = containerWidthPx / 3f
             val ghostStart = contentWidthPx - containerWidthPx + gap
             if (isRunning && offsetPx > ghostStart) {
                 val ghostOffset = contentWidthPx + gap
                 translate(left = direction * (ghostOffset - offsetPx)) {
-                    this@draw.drawContent()
+                    this@drawMarqueeContent.drawContent()
                 }
             }
         }
+    }
 
-        if (!fadingEdges) return
-
+    private fun ContentDrawScope.drawMarqueeFades(contentWidthPx: Float, containerWidthPx: Float) {
+        val offsetPx = offset.value
         val fadeLength = MarqueeFadeEdgeLength.toPx()
         if (fadeLength <= 0f || containerWidthPx <= 0f) return
 

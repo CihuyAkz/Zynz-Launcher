@@ -59,6 +59,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -119,6 +122,46 @@ enum class MenuState {
     abstract fun next(): MenuState
 }
 
+/**
+ * 菜单面板与遮罩的进出场宿主。
+ *
+ * 相比 [AnimatedVisibility] 的 fade + slide：
+ * 1. 动画进度只在 graphicsLayer / 绘制阶段读取，播放期间不会触发菜单内容的重组；
+ * 2. 透明度使用 [CompositingStrategy.ModulateAlpha]，不会为整块菜单（含滚动列表）分配离屏图层；
+ * 3. 内容先在透明状态下完成首次组合与布局，等两帧之后才开始计时，
+ *    这样首帧的组合开销不会被算进动画里，也就不会出现“打开时卡一下、动画被吃掉”的情况；
+ * 4. 动画结束后才真正移出组合。
+ */
+@Composable
+private fun MenuTransitionHost(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(progress: () -> Float) -> Unit
+) {
+    val progress = remember { Animatable(if (visible) 1f else 0f) }
+    var composed by remember { mutableStateOf(visible) }
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            composed = true
+            //让内容先完成首次组合与布局，再开始计时
+            withFrameNanos { }
+            withFrameNanos { }
+            progress.animateTo(1f, getEnterTween())
+        } else {
+            progress.animateTo(0f, getAnimateTween())
+            composed = false
+        }
+    }
+
+    if (composed) {
+        val currentProgress: () -> Float = { progress.value }
+        Box(modifier = modifier) {
+            this.content(currentProgress)
+        }
+    }
+}
+
 @Composable
 fun MenuSubscreen(
     state: MenuState,
@@ -130,51 +173,22 @@ fun MenuSubscreen(
     val visible = state == MenuState.SHOW
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            //背景阴影层
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(color = backgroundColor)
-                    .clickable(
-                        indication = null, //禁用水波纹点击效果
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = closeScreen
-                    )
-            )
-        }
+    MenuTransitionHost(visible = visible, modifier = Modifier.fillMaxSize()) { progress ->
+        MenuScrim(progress = progress, color = backgroundColor, onClick = closeScreen)
 
         //Menu
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxWidth(fraction = 1f / 3f)
-                .fillMaxHeight()
-                .padding(top = 12.dp, end = 12.dp, bottom = 12.dp)
+        MenuPanel(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            contentPadding = PaddingValues(top = 12.dp, end = 12.dp, bottom = 12.dp),
+            progress = progress,
+            slideFromPx = if (isRtl) -MENU_SLIDE_DISTANCE else MENU_SLIDE_DISTANCE
         ) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn() + slideInHorizontally(
-                    animationSpec = getEnterTween()
-                ) {
-                    if (isRtl) -40 else 40
-                  },
-                exit = fadeOut() + slideOutHorizontally {
-                    if (isRtl) -40 else 40
-                }
-            ) {
-                BackgroundCard(
-                    shape = shape,
-                    influencedByBackground = false,
-                    modifier = Modifier.fillMaxSize(),
-                    content = content
-                )
-            }
+            BackgroundCard(
+                shape = shape,
+                influencedByBackground = false,
+                modifier = Modifier.fillMaxSize(),
+                content = content
+            )
         }
     }
 }
@@ -194,98 +208,104 @@ fun DualMenuSubscreen(
     val visible = state == MenuState.SHOW
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(),
-            exit = fadeOut()
+    MenuTransitionHost(visible = visible, modifier = Modifier.fillMaxSize()) { progress ->
+        MenuScrim(progress = progress, color = backgroundColor, onClick = closeScreen)
+
+        //左侧菜单
+        MenuPanel(
+            modifier = Modifier.align(Alignment.CenterStart),
+            contentPadding = PaddingValues(top = 12.dp, start = 12.dp, bottom = 12.dp),
+            progress = progress,
+            slideFromPx = if (isRtl) MENU_SLIDE_DISTANCE else -MENU_SLIDE_DISTANCE
         ) {
-            //背景阴影层
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(color = backgroundColor)
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = closeScreen
-                    )
+            BackgroundCard(
+                shape = shape,
+                influencedByBackground = false,
+                modifier = Modifier.fillMaxSize(),
+                colors = CardDefaults.cardColors(
+                    containerColor = backgroundColor(),
+                    contentColor = onBackgroundColor()
+                ),
+                content = {
+                    leftMenuTitle?.let { titleLayout ->
+                        MenuTitleLayout(titleLayout, titleHeight)
+                    }
+                    leftMenuContent()
+                }
             )
         }
 
-        //左侧菜单
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .fillMaxWidth(fraction = 1f / 3f)
-                .fillMaxHeight()
-                .padding(top = 12.dp, start = 12.dp, bottom = 12.dp)
-        ) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn() + slideInHorizontally(
-                    animationSpec = getEnterTween()
-                ) {
-                    if (isRtl) 40 else -40
-                  },
-                exit = fadeOut() + slideOutHorizontally {
-                    if (isRtl) 40 else -40
-                }
-            ) {
-                BackgroundCard(
-                    shape = shape,
-                    influencedByBackground = false,
-                    modifier = Modifier.fillMaxSize(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = backgroundColor(),
-                        contentColor = onBackgroundColor()
-                    ),
-                    content = {
-                        leftMenuTitle?.let { titleLayout ->
-                            MenuTitleLayout(titleLayout, titleHeight)
-                        }
-                        leftMenuContent()
-                    }
-                )
-            }
-        }
-
         //右侧菜单
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxWidth(fraction = 1f / 3f)
-                .fillMaxHeight()
-                .padding(top = 12.dp, end = 12.dp, bottom = 12.dp)
+        MenuPanel(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            contentPadding = PaddingValues(top = 12.dp, end = 12.dp, bottom = 12.dp),
+            progress = progress,
+            slideFromPx = if (isRtl) -MENU_SLIDE_DISTANCE else MENU_SLIDE_DISTANCE
         ) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn() + slideInHorizontally(
-                    animationSpec = getEnterTween()
-                ) {
-                    if (isRtl) -40 else 40
-                  },
-                exit = fadeOut() + slideOutHorizontally {
-                    if (isRtl) -40 else 40
-                }
-            ) {
-                BackgroundCard(
-                    shape = shape,
-                    influencedByBackground = false,
-                    modifier = Modifier.fillMaxSize(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = backgroundColor(),
-                        contentColor = onBackgroundColor()
-                    ),
-                    content = {
-                        rightMenuTitle?.let { titleLayout ->
-                            MenuTitleLayout(titleLayout, titleHeight)
-                        }
-                        rightMenuContent()
+            BackgroundCard(
+                shape = shape,
+                influencedByBackground = false,
+                modifier = Modifier.fillMaxSize(),
+                colors = CardDefaults.cardColors(
+                    containerColor = backgroundColor(),
+                    contentColor = onBackgroundColor()
+                ),
+                content = {
+                    rightMenuTitle?.let { titleLayout ->
+                        MenuTitleLayout(titleLayout, titleHeight)
                     }
-                )
-            }
+                    rightMenuContent()
+                }
+            )
         }
+    }
+}
+
+/** 面板滑入的起始偏移（dp，按 density 在 graphicsLayer 里换算成像素） */
+private const val MENU_SLIDE_DISTANCE = 40f
+
+/** 背景遮罩：透明度在绘制阶段读取，淡入淡出不触发重组 */
+@Composable
+private fun MenuScrim(
+    progress: () -> Float,
+    color: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawBehind { drawRect(color = color, alpha = progress().coerceIn(0f, 1f)) }
+            .clickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() },
+                onClick = onClick
+            )
+    )
+}
+
+/** 占屏幕宽度 1/3 的菜单面板，淡入 + 水平滑入都在 graphicsLayer 里完成 */
+@Composable
+private fun MenuPanel(
+    modifier: Modifier,
+    contentPadding: PaddingValues,
+    progress: () -> Float,
+    slideFromPx: Float,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth(fraction = 1f / 3f)
+            .fillMaxHeight()
+            .graphicsLayer {
+                val p = progress().coerceIn(0f, 1f)
+                alpha = p
+                translationX = (1f - p) * slideFromPx * density
+                //逐绘制指令调制透明度，避免整块菜单走离屏图层
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .padding(contentPadding)
+    ) {
+        content()
     }
 }
 
@@ -728,13 +748,8 @@ fun MenuButtonLayout(
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: @Composable RowScope.() -> Unit
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier,
         shape = shape,
         color = color,
         contentColor = contentColor,

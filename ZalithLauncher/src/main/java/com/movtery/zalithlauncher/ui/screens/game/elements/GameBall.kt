@@ -60,7 +60,10 @@ import com.movtery.zalithlauncher.setting.enums.FpsDisplayMode
 import com.movtery.zalithlauncher.ui.components.FloatingBall
 import com.movtery.zalithlauncher.ui.screens.content.elements.MemoryPreview
 import com.movtery.zalithlauncher.ui.screens.content.zynz.OreColors
+import com.movtery.zalithlauncher.ui.screens.content.zynz.OreButtonStyle
 import com.movtery.zalithlauncher.ui.screens.content.zynz.oreBevel
+import com.movtery.zalithlauncher.ui.screens.content.zynz.oreButtonColors
+import com.movtery.zalithlauncher.ui.screens.content.zynz.oreButtonFrame
 import com.movtery.zalithlauncher.ui.theme.ZynzButtonFont
 import com.movtery.zalithlauncher.ui.theme.ZynzFont
 
@@ -135,10 +138,8 @@ private fun GameBallContent(
         Box(
             modifier = Modifier
                 .size(if (showStats) 28.dp else 34.dp)
-                .oreBevel(
-                    fill = if (opened) OreColors.Green else OreColors.PanelLight,
-                    light = if (opened) OreColors.GreenLight else OreColors.Gray,
-                    dark = if (opened) OreColors.GreenDark else OreColors.Outline,
+                .oreButtonFrame(
+                    oreButtonColors(if (opened) OreButtonStyle.Primary else OreButtonStyle.Secondary, pressed = false, enabled = true)
                 ),
             contentAlignment = Alignment.Center
         ) {

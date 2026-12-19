@@ -214,7 +214,7 @@ fun oreToneOf(colors: ButtonColors): OreTone {
     }
 }
 
-/** Tombol bevel Ore (hijau/abu-abu/merah); tekan = cekung. */
+/** Tombol Ore (hijau/abu-abu/merah) untuk pembungkus tombol Material; anatominya sama dengan [OreButtonCore]. */
 @Composable
 fun OreButtonSurface(
     onClick: () -> Unit,
@@ -227,44 +227,22 @@ fun OreButtonSurface(
     minHeight: androidx.compose.ui.unit.Dp = 40.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val pressed by interactionSource.collectIsPressedAsState()
-    val fill: Color
-    val light: Color
-    val dark: Color
-    when {
-        !enabled -> { fill = OreColors.GrayDark; light = OreColors.PanelLight; dark = OreColors.Outline }
-        tone == OreTone.Green -> {
-            fill = if (pressed) OreColors.GreenDark else OreColors.Green
-            light = OreColors.GreenLight; dark = OreColors.GreenDark
-        }
-        tone == OreTone.Red -> {
-            fill = if (pressed) Color(0xFF6E1F1A) else Color(0xFFA8342C)
-            light = Color(0xFFD2574D); dark = Color(0xFF5A1713)
-        }
-        else -> {
-            fill = if (pressed) OreColors.GrayDark else OreColors.PanelLight
-            light = OreColors.Gray; dark = OreColors.Outline
-        }
-    }
-    Row(
-        modifier = modifier
-            .oreBevel(fill, light, dark, sunken = pressed && enabled)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick
-            )
-            .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
-            .padding(contentPadding),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-    ) {
-        CompositionLocalProvider(
-            LocalContentColor provides (if (enabled) OreColors.Text else OreColors.TextDisabled)
-        ) {
-            ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontFamily = ZynzButtonFont)) {
+    OreButtonCore(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = when (tone) {
+            OreTone.Green -> OreButtonStyle.Primary
+            OreTone.Red -> OreButtonStyle.Destructive
+            OreTone.Gray -> OreButtonStyle.Secondary
+        },
+        interactionSource = interactionSource,
+        contentPadding = contentPadding,
+        minWidth = minWidth,
+        minHeight = minHeight,
+    ) { colors ->
+        CompositionLocalProvider(LocalContentColor provides colors.text) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge.merge(oreButtonTextStyle())) {
                 content()
             }
         }
@@ -418,10 +396,8 @@ fun OreMenuIconBall(opened: Boolean) {
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .oreBevel(
-                    fill = if (opened) OreColors.Green else OreColors.PanelLight,
-                    light = if (opened) OreColors.GreenLight else OreColors.Gray,
-                    dark = if (opened) OreColors.GreenDark else OreColors.Outline,
+                .oreButtonFrame(
+                    oreButtonColors(if (opened) OreButtonStyle.Primary else OreButtonStyle.Secondary, pressed = false, enabled = true)
                 ),
             contentAlignment = androidx.compose.ui.Alignment.Center
         ) {

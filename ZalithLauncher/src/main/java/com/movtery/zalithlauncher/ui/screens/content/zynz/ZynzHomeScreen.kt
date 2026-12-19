@@ -539,7 +539,7 @@ private fun LaunchPanel(
         }
         Spacer(Modifier.height(12.dp))
 
-        OreButton(
+        HeroPlayButton(
             text = stringResource(R.string.zynz_play),
             enabled = canPlay,
             onClick = { onLaunchGame(null) },
@@ -612,51 +612,28 @@ private fun LaunchPanel(
     }
 }
 
-/** Tombol "Ore" bergaya Minecraft: hijau, bingkai putih 3px dan bayangan bawah 6px. */
+/** Tombol PLAY: varian Hero sistem desain Ore UI (hijau, bayangan bawah tebal, turun saat ditekan). */
 @Composable
-private fun OreButton(text: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(55.dp)
-            .alpha(if (enabled) 1f else 0.42f)
-            .clickable(enabled = enabled, onClick = onClick),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(49.dp)
-                .align(Alignment.BottomCenter)
-                .clip(RoundedCornerShape(2.dp))
-                .background(Color(0xFF174917))
+private fun HeroPlayButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    OreButtonCore(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
+        style = OreButtonStyle.Hero,
+        minHeight = 55.dp,
+    ) { colors ->
+        Icon(
+            painter = painterResource(R.drawable.ic_play_arrow_filled),
+            contentDescription = null,
+            tint = colors.text,
+            modifier = Modifier.size(18.dp),
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(49.dp)
-                .align(Alignment.TopCenter)
-                .clip(RoundedCornerShape(2.dp))
-                .background(Color(0xFF3D8D2C))
-                .border(BorderStroke(3.dp, Color(0xFFF8F8F8)), RoundedCornerShape(2.dp))
-                .padding(3.dp)
-                .border(BorderStroke(2.dp, Color(0xFF73B952))),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_play_arrow_filled),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = text,
-                    color = Color.White,
-                    fontFamily = ZynzButtonFont,
-                    fontSize = 17.sp,
-                    style = TextStyle(shadow = Shadow(Color(0x38000000), blurRadius = 2f)),
-                )
-            }
-        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = text,
+            color = colors.text,
+            style = oreButtonTextStyle(),
+            fontSize = 17.sp,
+        )
     }
 }
