@@ -323,6 +323,38 @@ extern "system" fn Java_io_github_juanluci_starling_TextMirror_onMirrorKey(
     sunrise_client::android::mirror_key(code);
 }
 
+/// Zynz Launcher: `ZynzPad.onPad`, the overlay's virtual controller, called on the UI thread.
+/// `buttons` has a bit for each of `Button::ALL`; the sticks are up and right positive.
+#[unsafe(no_mangle)]
+extern "system" fn Java_io_github_juanluci_starling_ZynzPad_onPad(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    buttons: i32,
+    left_x: f32,
+    left_y: f32,
+    right_x: f32,
+    right_y: f32,
+    left_trigger: f32,
+    right_trigger: f32,
+) {
+    sunrise_client::android::zynz_pad(
+        buttons as u32,
+        [left_x, left_y],
+        [right_x, right_y],
+        [left_trigger, right_trigger],
+    );
+}
+
+/// Zynz Launcher: `ZynzPad.onOverlay`, the overlay shown (1) or put away (0).
+#[unsafe(no_mangle)]
+extern "system" fn Java_io_github_juanluci_starling_ZynzPad_onOverlay(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+    on: u8,
+) {
+    sunrise_client::android::zynz_overlay(on != 0);
+}
+
 /// `StarlingActivity.onPointerCaptureLost`, called on the UI thread.
 #[unsafe(no_mangle)]
 extern "system" fn Java_io_github_juanluci_starling_StarlingActivity_onPointerCaptureLost(

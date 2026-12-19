@@ -6,10 +6,22 @@ use crate::gamepad::{Button, PadState};
 use crate::hud::{HudAtlas, HudBatch, rgba};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::atomic::{AtomicU32, Ordering},
+    sync::atomic::{AtomicBool, AtomicU32, Ordering},
     time::{Duration, Instant},
 };
 const HOLD_DELAY: Duration = Duration::from_millis(350);
+
+/// Zynz Launcher: the Zynz overlay (ZynzGameOverlay.java) draws the touch controls, so the
+/// engine's own stay hidden, in the touch mode too.
+static ZYNZ_OVERLAY: AtomicBool = AtomicBool::new(false);
+
+pub fn set_zynz_overlay(on: bool) {
+    ZYNZ_OVERLAY.store(on, Ordering::Relaxed);
+}
+
+pub fn zynz_overlay() -> bool {
+    ZYNZ_OVERLAY.load(Ordering::Relaxed)
+}
 
 static LAST_HUD_OPACITY_BITS: AtomicU32 = AtomicU32::new(0x3f80_0000);
 
@@ -305,7 +317,7 @@ impl TouchControls {
     }
 
     pub fn update_visibility(&mut self, touch_active: bool, dt: f32) {
-        let target = if touch_active || self.editor.is_some() {
+        let target = if self.editor.is_some() || (touch_active && !zynz_overlay()) {
             1.0
         } else {
             0.0

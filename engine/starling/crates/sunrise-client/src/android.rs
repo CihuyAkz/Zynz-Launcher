@@ -1022,7 +1022,7 @@ mod input {
     use std::sync::atomic::{AtomicBool, Ordering};
     use sunrise_client::{
         gamepad::{
-            PadState,
+            Button, PadState,
             android::{self as pad, AndroidPads, Axes},
         },
         input_mode,
@@ -1073,6 +1073,11 @@ mod input {
     }
 
     static PADS: Mutex<AndroidPads> = Mutex::new(AndroidPads::new());
+    /// Zynz Launcher: the device id of the Zynz overlay's virtual controller (ZynzPad.java), one
+    /// no real device has (Android's ids are 0 or more, the virtual keyboard's is -1).
+    const ZYNZ_PAD: i32 = -7001;
+    /// The buttons the virtual controller held at its last report, bit `i` for `Button::ALL[i]`.
+    static ZYNZ_BUTTONS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     static MOUSE: Mutex<Mouse> = Mutex::new(Mouse {
         taken: false,
         events: Vec::new(),
@@ -1223,6 +1228,35 @@ mod input {
         Some(InputStatus::Handled)
     }
 
+    /// Zynz Launcher: a report of the overlay's virtual controller (`ZynzPad.onPad`). The buttons
+    /// are bits in `Button::ALL`'s order, the sticks up and right positive (-1 to 1), the
+    /// triggers 0 to 1. It feeds the same store as a real controller's key and motion events, so
+    /// the game reads it as one.
+    pub fn zynz_pad(buttons: u32, left: [f32; 2], right: [f32; 2], triggers: [f32; 2]) {
+        let clean = |v: f32| if v.is_finite() { v.clamp(-1.0, 1.0) } else { 0.0 };
+        let mut pads = PADS.lock().unwrap_or_else(|e| e.into_inner());
+        let before = ZYNZ_BUTTONS.swap(buttons, Ordering::Relaxed);
+        for (i, button) in Button::ALL.into_iter().enumerate() {
+            let bit = 1u32 << i;
+            if (before ^ buttons) & bit != 0 {
+                pads.key(ZYNZ_PAD, button, buttons & bit != 0);
+            }
+        }
+        // Android's axes have y down; `AndroidPad::state` turns it up again.
+        pads.motion(
+            ZYNZ_PAD,
+            Axes {
+                x: clean(left[0]),
+                y: -clean(left[1]),
+                z: clean(right[0]),
+                rz: -clean(right[1]),
+                ltrigger: clean(triggers[0]).max(0.0),
+                rtrigger: clean(triggers[1]).max(0.0),
+                ..Axes::default()
+            },
+        );
+    }
+
     /// The active controller's device id and state, `None` before one was used.
     pub fn pad_state() -> Option<(i32, PadState)> {
         PADS.lock().unwrap_or_else(|e| e.into_inner()).active()
@@ -1241,7 +1275,16 @@ mod input {
     }
 }
 
-pub use input::{MouseEvent, keyboard_used, pad_state, take_mouse_events};
+pub use input::{MouseEvent, keyboard_used, pad_state, take_mouse_events, zynz_pad};
+
+/// Zynz Launcher: the overlay is up (`ZynzPad.onOverlay`): the engine's own touch controls stay
+/// hidden, and with it gone the virtual controller is let go of.
+pub fn zynz_overlay(on: bool) {
+    crate::android_controls::set_zynz_overlay(on);
+    if !on {
+        zynz_pad(0, [0.0; 2], [0.0; 2], [0.0; 2]);
+    }
+}
 
 /// Android took the captured pointer back while the game held it (StarlingActivity).
 static POINTER_LOST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
