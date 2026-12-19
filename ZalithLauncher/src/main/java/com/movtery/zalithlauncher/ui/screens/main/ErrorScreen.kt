@@ -73,6 +73,8 @@ fun ErrorScreen(
     shareLogs: Boolean = true,
     canUpload: Boolean = false,
     canRestart: Boolean = true,
+    showAskAi: Boolean = true,
+    onAskAiClick: () -> Unit = {},
     onShareLogsClick: () -> Unit = {},
     onUploadClick: () -> Unit = {},
     onRestartClick: () -> Unit = {},
@@ -90,6 +92,8 @@ fun ErrorScreen(
             shareLogs = shareLogs,
             canUpload = canUpload,
             canRestart = canRestart,
+            showAskAi = showAskAi,
+            onAskAiClick = onAskAiClick,
             onShareLogsClick = onShareLogsClick,
             onUploadClick = onUploadClick,
             onRestartClick = onRestartClick,
@@ -105,6 +109,8 @@ fun ErrorScreen(
             shareLogs = shareLogs,
             canUpload = canUpload,
             canRestart = canRestart,
+            showAskAi = showAskAi,
+            onAskAiClick = onAskAiClick,
             onShareLogsClick = onShareLogsClick,
             onUploadClick = onUploadClick,
             onRestartClick = onRestartClick,
@@ -126,6 +132,8 @@ private fun ErrorScreenLandscape(
     shareLogs: Boolean,
     canUpload: Boolean,
     canRestart: Boolean,
+    showAskAi: Boolean,
+    onAskAiClick: () -> Unit,
     onShareLogsClick: () -> Unit,
     onUploadClick: () -> Unit,
     onRestartClick: () -> Unit,
@@ -189,6 +197,8 @@ private fun ErrorScreenLandscape(
                 shareLogs = shareLogs,
                 canUpload = canUpload,
                 canRestart = canRestart,
+                showAskAi = showAskAi,
+                onAskAiClick = onAskAiClick,
                 onShareLogsClick = onShareLogsClick,
                 onUploadClick = onUploadClick,
                 onRestartClick = onRestartClick,
@@ -207,6 +217,8 @@ private fun ErrorScreenPortrait(
     shareLogs: Boolean,
     canUpload: Boolean,
     canRestart: Boolean,
+    showAskAi: Boolean,
+    onAskAiClick: () -> Unit,
     onShareLogsClick: () -> Unit,
     onUploadClick: () -> Unit,
     onRestartClick: () -> Unit,
@@ -254,6 +266,17 @@ private fun ErrorScreenPortrait(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false }
                         ) {
+                            if (showAskAi) {
+                                DropdownMenuItem(
+                                    text = {
+                                        MarqueeText(text = stringResource(R.string.crash_ask_ai_button))
+                                    },
+                                    onClick = {
+                                        showMenu = false
+                                        onAskAiClick()
+                                    }
+                                )
+                            }
                             if (canUpload) {
                                 DropdownMenuItem(
                                     text = {
@@ -366,6 +389,8 @@ private fun ActionLayout(
     shareLogs: Boolean,
     canUpload: Boolean,
     canRestart: Boolean,
+    showAskAi: Boolean = true,
+    onAskAiClick: () -> Unit = {},
     onShareLogsClick: () -> Unit = {},
     onUploadClick: () -> Unit = {},
     onRestartClick: () -> Unit = {},
@@ -388,6 +413,14 @@ private fun ActionLayout(
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom)
         ) {
+            if (showAskAi) {
+                ScalingActionButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onAskAiClick
+                ) {
+                    MarqueeText(text = stringResource(R.string.crash_ask_ai_button))
+                }
+            }
             if (canUpload) {
                 ScalingActionButton(
                     modifier = Modifier.fillMaxWidth(),

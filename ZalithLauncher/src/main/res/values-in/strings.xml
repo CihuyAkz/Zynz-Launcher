@@ -1931,4 +1931,11 @@
     <string name="zynz_rust_install_err_died">Pemasang berhenti tiba-tiba. Coba lagi.</string>
     <string name="zynz_new_edition_installed">Instance Rust Edition \"%1$s\" dibuat dan file game-nya terpasang. Tekan PLAY untuk membukanya.</string>
     <string name="zynz_new_edition_install_later">Instance \"%1$s\" dibuat, tetapi file game-nya belum terpasang. PLAY akan memasangnya.</string>
+
+    <!-- Tanya AI (layar crash) -->
+    <string name="crash_ask_ai_button">Tanya AI</string>
+    <string name="crash_ask_ai_title">Tanya AI soal crash ini</string>
+    <string name="crash_ask_ai_tip">Pilih AI. Info crash dan baris log terakhir akan disalin, lalu aplikasi AI (atau situs webnya jika aplikasinya belum terpasang) dibuka. Tempel teksnya ke chat jika tidak terisi otomatis.</string>
+    <string name="crash_ask_ai_copied">Detail crash disalin. Membuka %s…</string>
+    <string name="crash_ask_ai_failed">Tidak ada aplikasi atau browser untuk membuka AI.</string>
 </resources>

@@ -3592,4 +3592,11 @@
     <string name="zynz_rust_install_err_died">The installer stopped unexpectedly. Try again.</string>
     <string name="zynz_new_edition_installed">Rust Edition instance \"%1$s\" created and its game files installed. Press PLAY to open it.</string>
     <string name="zynz_new_edition_install_later">Instance \"%1$s\" created, but its game files are not installed yet. PLAY will install them.</string>
+
+    <!-- Tanya AI (layar crash) -->
+    <string name="crash_ask_ai_button">Ask AI</string>
+    <string name="crash_ask_ai_title">Ask AI about this crash</string>
+    <string name="crash_ask_ai_tip">Pick an AI. The crash info and the latest log lines are copied, then the AI app (or its website if the app is not installed) opens. Paste the text into the chat if it does not fill in automatically.</string>
+    <string name="crash_ask_ai_copied">Crash details copied. Opening %s…</string>
+    <string name="crash_ask_ai_failed">No app or browser was found to open the AI.</string>
 </resources>

@@ -25,10 +25,24 @@ import android.os.Parcelable
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Column
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.movtery.zalithlauncher.crashlogs.ai.AiProvider
+import com.movtery.zalithlauncher.crashlogs.ai.buildCrashPrompt
+import com.movtery.zalithlauncher.crashlogs.ai.openAiWithPrompt
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.jakewharton.processphoenix.ProcessPhoenix
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.context.COPY_LABEL_LINK
@@ -130,6 +144,27 @@ class ErrorActivity : BaseAppCompatActivity() {
 
         setContent {
             ZalithLauncherTheme {
+                var showAskAiDialog by remember { mutableStateOf(false) }
+
+                if (showAskAiDialog) {
+                    AskAiDialog(
+                        onDismiss = { showAskAiDialog = false },
+                        onSelect = { provider ->
+                            showAskAiDialog = false
+                            lifecycleScope.launch {
+                                val prompt = buildCrashPrompt(
+                                    context = this@ErrorActivity,
+                                    crashTypeLabel = getString(errorMessage.crashType.textRes),
+                                    message = errorMessage.message,
+                                    messageBody = errorMessage.messageBody,
+                                    logFile = logFile.takeIf { logExists }
+                                )
+                                openAiWithPrompt(this@ErrorActivity, provider, prompt)
+                            }
+                        }
+                    )
+                }
+
                 ShareLinkOperation(
                     operation = viewModel.operation,
                     onChange = { viewModel.operation = it },
@@ -152,6 +187,7 @@ class ErrorActivity : BaseAppCompatActivity() {
                         shareLogs = logExists,
                         canUpload = viewModel.canUpload,
                         canRestart = canRestart,
+                        onAskAiClick = { showAskAiDialog = true },
                         onShareLogsClick = {
                             if (logExists) {
                                 shareFile(this@ErrorActivity, logFile)
@@ -217,4 +253,41 @@ fun showLauncherCrash(context: Context, throwable: Throwable, canRestart: Boolea
         putExtra(BUNDLE_CAN_RESTART, canRestart)
     }
     context.startActivity(intent)
+}
+
+/**
+ * Dialog pemilihan AI untuk menganalisis crash.
+ * Tidak memakai API: log disalin lalu aplikasi/web AI dibuka.
+ */
+@androidx.compose.runtime.Composable
+private fun AskAiDialog(
+    onDismiss: () -> Unit,
+    onSelect: (AiProvider) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.crash_ask_ai_title)) },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(R.string.crash_ask_ai_tip),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                AiProvider.entries.forEach { provider ->
+                    TextButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onSelect(provider) }
+                    ) {
+                        Text(text = provider.title)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.generic_cancel))
+            }
+        }
+    )
 }
