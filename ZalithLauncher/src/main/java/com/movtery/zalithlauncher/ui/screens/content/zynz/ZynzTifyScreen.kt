@@ -334,8 +334,8 @@ private fun LibraryRail(
             color = SpSubtext, fontSize = 10.sp,
             modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
         )
-        RailItem(stringResource(R.string.zynztify_songs), songCount, section == Section.Songs) { onSelect(Section.Songs) }
-        RailItem(stringResource(R.string.zynztify_liked), likedCount, section == Section.Liked) { onSelect(Section.Liked) }
+        RailItem(stringResource(R.string.zynztify_songs), songCount, section == Section.Songs, onClick = { onSelect(Section.Songs) })
+        RailItem(stringResource(R.string.zynztify_liked), likedCount, section == Section.Liked, onClick = { onSelect(Section.Liked) })
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 6.dp, top = 12.dp, bottom = 4.dp),

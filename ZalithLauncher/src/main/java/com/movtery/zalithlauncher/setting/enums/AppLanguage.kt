@@ -68,7 +68,7 @@ fun applyDefaultEnglishOnce(context: Context) {
     val prefs = context.getSharedPreferences("zynz_boot", Context.MODE_PRIVATE)
     if (prefs.getBoolean("default_language_english", false)) return
     prefs.edit().putBoolean("default_language_english", true).apply()
-    if (LauncherSettings.launcherLanguage.state == AppLanguage.FOLLOW_SYSTEM) {
+    if (LauncherSettings.launcherLanguage.getValue() == AppLanguage.FOLLOW_SYSTEM) {
         LauncherSettings.launcherLanguage.save(AppLanguage.ENGLISH)
         applyLanguage(AppLanguage.ENGLISH)
     }

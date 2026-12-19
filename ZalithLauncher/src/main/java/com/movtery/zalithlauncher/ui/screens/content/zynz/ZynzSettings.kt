@@ -370,7 +370,7 @@ private fun zynzResetCategory(context: Context, key: TitledNavKey) {
     }
     if (key == NormalNavKey.Settings.Launcher) {
         //Bahasa default kini English; terapkan ke AppCompat agar UI ikut berubah setelah reset
-        applyLanguage(LauncherSettings.launcherLanguage.state)
+        applyLanguage(LauncherSettings.launcherLanguage.getValue())
     }
 }
 
