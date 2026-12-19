@@ -76,6 +76,7 @@ import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.Background
 import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchGameOperation
 import com.movtery.zalithlauncher.ui.screens.content.elements.TitleTaskFlowDialog
+import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
 import com.movtery.zalithlauncher.ui.screens.content.navigateToLogView
 import com.movtery.zalithlauncher.ui.screens.content.navigateToWeb
 import com.movtery.zalithlauncher.ui.screens.main.MainScreen
@@ -128,10 +129,10 @@ import java.util.Locale
 
 private const val TAG = "MainActivity"
 
-@AndroidEntryPoint
 /** Sama dengan ZynzGameOverlay.EXTRA_OPEN_SCREEN di mesin Rust. */
 private const val EXTRA_OPEN_SCREEN = "zynz_open_screen"
 
+@AndroidEntryPoint
 class MainActivity : BaseAppCompatActivity() {
     override fun isIgnoreNotch(): Boolean = LauncherSettings.launcherFullScreen.getValue()
 

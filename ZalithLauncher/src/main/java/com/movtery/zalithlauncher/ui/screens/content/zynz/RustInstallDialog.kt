@@ -101,7 +101,7 @@ private class RustInstallFlow(
         update: (Task, RustInstaller.Status) -> Unit = { _, _ -> },
     ): TitledTask = TitledTask(
         title = title,
-        task = Task.runTask(dispatcher = Dispatchers.Default) { task ->
+        task = Task.runTask(dispatcher = Dispatchers.Default, task = { task ->
             ensureStarted()
             task.updateProgress(-1f)
             status.transformWhile { s ->
@@ -115,7 +115,7 @@ private class RustInstallFlow(
                 }
             }
             task.updateProgress(1f)
-        }
+        })
     )
 
     /** Progres unduhan: bilah + "14 / 38 MB (39%)". */
