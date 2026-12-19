@@ -105,6 +105,7 @@ import com.movtery.zalithlauncher.ui.screens.content.LauncherScreen
 import com.movtery.zalithlauncher.ui.screens.content.LicenseScreen
 import com.movtery.zalithlauncher.ui.screens.content.LogViewScreen
 import com.movtery.zalithlauncher.ui.screens.content.MultiplayerScreen
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzTifyScreen
 import com.movtery.zalithlauncher.ui.screens.content.SettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.VersionExportScreen
 import com.movtery.zalithlauncher.ui.screens.content.VersionSettingsScreen
@@ -227,6 +228,12 @@ fun MainScreen(
                         screenKey = NormalNavKey.Multiplayer
                     )
                 },
+                toZynzTifyScreen = {
+                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+                        removes = screenBackStackModel.clearBeforeNavKeys,
+                        screenKey = NormalNavKey.ZynzTify
+                    )
+                },
                 openFileManager = {
                     eventViewModel.sendEvent(
                         EventViewModel.Event.OpenFileManager(
@@ -285,12 +292,14 @@ private fun <E: TitledNavKey> TopBar(
     toSettingsScreen: () -> Unit,
     toDownloadScreen: () -> Unit,
     toMultiplayerScreen: () -> Unit,
+    toZynzTifyScreen: () -> Unit,
     openFileManager: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
     val festivals = LocalFestivals.current
 
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
+    val inZynzTifyScreen = mainScreenKey is NormalNavKey.ZynzTify
     val inDownloadScreen = mainScreenKey is NestedNavKey.Download
     val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
 
@@ -444,6 +453,15 @@ private fun <E: TitledNavKey> TopBar(
                         contentDescription = null
                     )
                 }
+
+                TopBarRailItem(
+                    selected = inZynzTifyScreen,
+                    painter = painterResource(R.drawable.ic_music_note),
+                    text = stringResource(R.string.zynztify_title),
+                    onClick = {
+                        if (!inZynzTifyScreen) toZynzTifyScreen()
+                    },
+                )
 
                 TopBarRailItem(
                     selected = inMultiplayerScreen,
@@ -621,6 +639,12 @@ private fun NavigationUI(
                                 screenKey = NormalNavKey.Multiplayer
                             )
                         },
+                        toZynzTify = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NormalNavKey.ZynzTify
+                            )
+                        },
                         toSettings = {
                             screenBackStackModel.mainScreen.removeAndNavigateTo(
                                 removes = screenBackStackModel.clearBeforeNavKeys,
@@ -733,6 +757,9 @@ private fun NavigationUI(
                         backScreenViewModel = screenBackStackModel,
                         eventViewModel = eventViewModel
                     )
+                }
+                entry<NormalNavKey.ZynzTify> {
+                    ZynzTifyScreen(backScreenViewModel = screenBackStackModel)
                 }
                 entry<NormalNavKey.LogView> { key ->
                     LogViewScreen(

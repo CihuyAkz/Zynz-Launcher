@@ -42,6 +42,7 @@ import com.movtery.zalithlauncher.game.path.GamePathManager
 import com.movtery.zalithlauncher.keepalive.TaskKeepAlive
 import com.movtery.zalithlauncher.path.IMAGE_LOADER_CLIENT
 import com.movtery.zalithlauncher.path.PathManager
+import com.movtery.zalithlauncher.setting.enums.applyDefaultEnglishOnce
 import com.movtery.zalithlauncher.setting.loadAllSettings
 import com.movtery.zalithlauncher.ui.activities.showFatalError
 import com.movtery.zalithlauncher.ui.activities.showLauncherCrash
@@ -70,6 +71,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             Fishnet.init(this, PathManager.DIR_NATIVE_LOGS.absolutePath)
             MMKV.initialize(this)
             loadAllSettings(this)
+            applyDefaultEnglishOnce(this)
             Logger.initialize(this)
         }.onFailure {
             onLaunchFailed(it)

@@ -18,10 +18,12 @@
 
 package com.movtery.zalithlauncher.setting.enums
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.setting.LauncherSettings
 
 enum class AppLanguage(
     val tag: String,
@@ -55,4 +57,19 @@ fun applyLanguage(language: AppLanguage) {
         LocaleListCompat.getEmptyLocaleList()
     }
     AppCompatDelegate.setApplicationLocales(appLocale)
+}
+
+/**
+ * English is the default launcher language. The first time this build runs, a launcher that is still
+ * on "Follow system" (the old default) is switched to English once; after that the user's own choice
+ * in Settings is never touched.
+ */
+fun applyDefaultEnglishOnce(context: Context) {
+    val prefs = context.getSharedPreferences("zynz_boot", Context.MODE_PRIVATE)
+    if (prefs.getBoolean("default_language_english", false)) return
+    prefs.edit().putBoolean("default_language_english", true).apply()
+    if (LauncherSettings.launcherLanguage.state == AppLanguage.FOLLOW_SYSTEM) {
+        LauncherSettings.launcherLanguage.save(AppLanguage.ENGLISH)
+        applyLanguage(AppLanguage.ENGLISH)
+    }
 }

@@ -60,6 +60,7 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.ControlSettings
 import com.movtery.zalithlauncher.setting.GameSettings
 import com.movtery.zalithlauncher.setting.LauncherSettings
+import com.movtery.zalithlauncher.setting.enums.applyLanguage
 import com.movtery.zalithlauncher.setting.RendererSettings
 import com.movtery.zalithlauncher.setting.findBestRAMAllocation
 import com.movtery.zalithlauncher.setting.unit.AbstractSettingUnit
@@ -366,6 +367,10 @@ private fun zynzResetCategory(context: Context, key: TitledNavKey) {
     if (key == NormalNavKey.Settings.Game) {
         //RAM default = null di registry; Zalith mengisinya dari perhitungan perangkat saat start
         GameSettings.ramAllocation.save(findBestRAMAllocation(context))
+    }
+    if (key == NormalNavKey.Settings.Launcher) {
+        //Bahasa default kini English; terapkan ke AppCompat agar UI ikut berubah setelah reset
+        applyLanguage(LauncherSettings.launcherLanguage.state)
     }
 }
 

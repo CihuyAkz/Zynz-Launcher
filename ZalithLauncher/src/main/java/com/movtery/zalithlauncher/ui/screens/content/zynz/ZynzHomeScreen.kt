@@ -127,6 +127,7 @@ fun ZynzHomeScreen(
     modifier: Modifier = Modifier,
     toContent: () -> Unit = {},
     toMultiplayer: () -> Unit = {},
+    toZynzTify: () -> Unit = {},
     toSettings: () -> Unit = {},
     openFileManager: () -> Unit = {},
 ) {
@@ -187,6 +188,7 @@ fun ZynzHomeScreen(
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 17.dp),
                 onContent = toContent,
                 onMultiplayer = toMultiplayer,
+                onZynzTify = toZynzTify,
             )
 
             // Tombol folder, ACCOUNT dan pengaturan (kanan atas)
@@ -271,6 +273,7 @@ fun ZynzHomeScreen(
 private fun ZynzTopNav(
     onContent: () -> Unit,
     onMultiplayer: () -> Unit,
+    onZynzTify: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -285,6 +288,7 @@ private fun ZynzTopNav(
         NavItem(text = stringResource(R.string.zynz_play), active = true, onClick = {})
         NavItem(text = stringResource(R.string.zynz_nav_content), active = false, onClick = onContent)
         NavItem(text = stringResource(R.string.terracotta).uppercase(), active = false, onClick = onMultiplayer)
+        NavItem(text = stringResource(R.string.zynztify_title).uppercase(), active = false, onClick = onZynzTify)
     }
 }
 

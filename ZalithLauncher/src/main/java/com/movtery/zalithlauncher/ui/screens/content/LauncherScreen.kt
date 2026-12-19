@@ -138,6 +138,7 @@ fun LauncherScreen(
     startGuideOnce: (GuideKeys.Keys) -> Unit,
     toContent: () -> Unit = {},
     toMultiplayer: () -> Unit = {},
+    toZynzTify: () -> Unit = {},
     toSettings: () -> Unit = {},
     openFileManager: () -> Unit = {},
 ) {
@@ -171,6 +172,7 @@ fun LauncherScreen(
                 },
                 toContent = toContent,
                 toMultiplayer = toMultiplayer,
+                toZynzTify = toZynzTify,
                 toSettings = toSettings,
                 openFileManager = openFileManager,
             )

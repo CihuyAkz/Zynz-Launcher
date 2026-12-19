@@ -64,6 +64,11 @@ sealed interface NormalNavKey : TitledNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.terracotta_terracotta)
     }
 
+    /** ZynzTify: pemutar musik offline bawaan */
+    @Serializable data object ZynzTify : NormalNavKey {
+        @Contextual override val title: AndroidStringText = androidText(R.string.zynztify_title)
+    }
+
     /** 查看日志屏幕 */
     @Serializable data class LogView(
         val logPath: String

@@ -101,6 +101,7 @@ import com.movtery.zalithlauncher.utils.string.getMessageOrToString
 import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
+import com.movtery.zalithlauncher.zynztify.ZynzTifyPlayer
 import com.movtery.zalithlauncher.viewmodel.LaunchGameViewModel
 import com.movtery.zalithlauncher.viewmodel.LauncherUpgradeOperation
 import com.movtery.zalithlauncher.viewmodel.LauncherUpgradeViewModel
@@ -270,12 +271,15 @@ class MainActivity : BaseAppCompatActivity() {
                         showDownloadPlugins(event.link)
                     }
                     is EventViewModel.Event.Launch.Game -> {
+                        ZynzTifyPlayer.pause() //jeda musik ZynzTify agar tidak bentrok dengan audio game
                         launchGameViewModel.tryLaunch(event.version)
                     }
                     is EventViewModel.Event.Launch.PlayServer -> {
+                        ZynzTifyPlayer.pause() //jeda musik ZynzTify agar tidak bentrok dengan audio game
                         launchGameViewModel.quickPlayServer(event.version, event.address)
                     }
                     is EventViewModel.Event.Launch.PlaySave -> {
+                        ZynzTifyPlayer.pause() //jeda musik ZynzTify agar tidak bentrok dengan audio game
                         launchGameViewModel.quickPlaySave(event.version, event.saveName)
                     }
                     is EventViewModel.Event.LogShare.ShareGameLog -> {

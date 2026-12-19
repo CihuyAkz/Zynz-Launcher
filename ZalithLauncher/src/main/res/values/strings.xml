@@ -3517,4 +3517,50 @@
     <string name="zynz_new_fb_ready">%1$s (latest) will be installed.</string>
     <string name="zynz_new_cancel">CANCEL</string>
     <string name="zynz_new_create">CREATE</string>
+
+    <!-- ZynzTify: built-in offline music player -->
+    <string name="zynztify_title">ZynzTify</string>
+    <string name="zynztify_tagline">Your music, offline.</string>
+    <string name="zynztify_songs">Songs</string>
+    <string name="zynztify_liked">Liked Songs</string>
+    <string name="zynztify_playlists">Playlists</string>
+    <string name="zynztify_import">Import songs</string>
+    <string name="zynztify_importing">Importing %1$d/%2$d…</string>
+    <string name="zynztify_import_done">Added %1$d new song(s) to ZynzTify</string>
+    <string name="zynztify_import_none">No new songs were added (unsupported file or already imported)</string>
+    <string name="zynztify_search_hint">Search songs, artists, albums</string>
+    <plurals name="zynztify_song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="zynztify_empty_title">No music yet</string>
+    <string name="zynztify_empty_desc">Import audio files from your device. ZynzTify plays everything offline.</string>
+    <string name="zynztify_empty_liked">Songs you like will show up here.</string>
+    <string name="zynztify_empty_playlist">This playlist is empty. Add songs from the ⋮ menu of any song.</string>
+    <string name="zynztify_no_results">No results for \"%1$s\"</string>
+    <string name="zynztify_unknown_artist">Unknown artist</string>
+    <string name="zynztify_new_playlist">New playlist</string>
+    <string name="zynztify_playlist_name">Playlist name</string>
+    <string name="zynztify_rename">Rename</string>
+    <string name="zynztify_delete">Delete</string>
+    <string name="zynztify_create">Create</string>
+    <string name="zynztify_save">Save</string>
+    <string name="zynztify_cancel">Cancel</string>
+    <string name="zynztify_play">Play</string>
+    <string name="zynztify_pause">Pause</string>
+    <string name="zynztify_next">Next</string>
+    <string name="zynztify_previous">Previous</string>
+    <string name="zynztify_shuffle">Shuffle</string>
+    <string name="zynztify_repeat">Repeat</string>
+    <string name="zynztify_more">More options</string>
+    <string name="zynztify_like">Add to Liked Songs</string>
+    <string name="zynztify_unlike">Remove from Liked Songs</string>
+    <string name="zynztify_add_to_playlist">Add to playlist</string>
+    <string name="zynztify_remove_from_playlist">Remove from this playlist</string>
+    <string name="zynztify_remove_song">Delete from library</string>
+    <string name="zynztify_remove_song_title">Delete this song?</string>
+    <string name="zynztify_remove_song_desc">\"%1$s\" will be removed from ZynzTify and its copy deleted from the library folder. Your original file is not touched.</string>
+    <string name="zynztify_delete_playlist_title">Delete playlist?</string>
+    <string name="zynztify_delete_playlist_desc">\"%1$s\" will be deleted. The songs stay in your library.</string>
+    <string name="zynztify_nothing_playing">Nothing playing</string>
 </resources>
