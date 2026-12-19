@@ -30,7 +30,10 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -126,6 +129,9 @@ import java.util.Locale
 private const val TAG = "MainActivity"
 
 @AndroidEntryPoint
+/** Sama dengan ZynzGameOverlay.EXTRA_OPEN_SCREEN di mesin Rust. */
+private const val EXTRA_OPEN_SCREEN = "zynz_open_screen"
+
 class MainActivity : BaseAppCompatActivity() {
     override fun isIgnoreNotch(): Boolean = LauncherSettings.launcherFullScreen.getValue()
 
@@ -209,10 +215,17 @@ class MainActivity : BaseAppCompatActivity() {
      */
     private var fmEventRegistrar: FileManagerEventRegistrar? = null
 
+    /**
+     * Zynz: layar yang diminta menu hamburger di dalam game Rust (ZynzGameOverlay.EXTRA_OPEN_SCREEN):
+     * home, zynztify, versions, accounts, multiplayer, download, settings. Null bila tidak ada.
+     */
+    private var pendingScreen by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         //ZynzTify: jembatan kontrol musik untuk proses game (:game)
         com.movtery.zalithlauncher.zynztify.ZynzTifyBridgeHost.ensureStarted(this)
+        pendingScreen = intent?.getStringExtra(EXTRA_OPEN_SCREEN)
         //处理外部导入
         val isImporting = handleImportIfNeeded(intent)
 
@@ -328,6 +341,23 @@ class MainActivity : BaseAppCompatActivity() {
                 festivals = festivals
             ) {
                 ObserveFullScreenSetting(LauncherSettings.launcherFullScreen.state)
+
+                val openScreen = pendingScreen
+                LaunchedEffect(openScreen) {
+                    val target = openScreen ?: return@LaunchedEffect
+                    val main = screenBackStackModel.mainScreen
+                    val away = screenBackStackModel.clearBeforeNavKeys
+                    when (target) {
+                        "home" -> main.clearWith(NormalNavKey.LauncherMain)
+                        "zynztify" -> main.removeAndNavigateTo(away, NormalNavKey.ZynzTify)
+                        "versions" -> main.removeAndNavigateTo(away, NormalNavKey.VersionsManager)
+                        "accounts" -> main.removeAndNavigateTo(away, NormalNavKey.AccountManager())
+                        "multiplayer" -> main.removeAndNavigateTo(away, NormalNavKey.Multiplayer)
+                        "download" -> screenBackStackModel.navigateToDownload()
+                        "settings" -> main.removeAndNavigateTo(away, screenBackStackModel.settingsScreen)
+                    }
+                    pendingScreen = null
+                }
 
                 val guides = rememberAppGuides(eventViewModel)
                 GuideHost(
@@ -523,6 +553,12 @@ class MainActivity : BaseAppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Dari menu game Rust: hanya pindah layar, tanpa memuat ulang renderer dan plugin.
+        intent.getStringExtra(EXTRA_OPEN_SCREEN)?.let {
+            pendingScreen = it
+            intent.removeExtra(EXTRA_OPEN_SCREEN)
+            return
+        }
         handleImportIfNeeded(intent)
         // 重载渲染器
         Renderers.init(true)
