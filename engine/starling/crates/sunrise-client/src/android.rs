@@ -1768,6 +1768,13 @@ pub fn main(app: AndroidApp, hooks: Start) {
     let _ = APP.set(app);
     // Starling: before the settings or the launcher read their start markers.
     let _ = sunrise_client::graphics::EXIT_AFTER.set(exit_after);
+    // Zynz Launcher: started by ZynzInstallActivity to install the game's files for Zynz's Create
+    // installation: no window, no game; the progress goes to install-status.json.
+    if crate::zynz_install::requested() {
+        logging::init(&private.join("installer"), "Installer");
+        crate::zynz_install::run(&private);
+        finish_and_exit()
+    }
     if !in_game {
         // The launcher's log is its own, so the game's last one stays for the diagnostics.
         logging::init(&private.join("launcher"), "Launcher");

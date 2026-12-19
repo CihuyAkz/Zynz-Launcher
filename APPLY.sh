@@ -3,4 +3,4 @@
 set -eu
 [ -f DELETED.txt ] && xargs -a DELETED.txt rm -f
 rm -f DELETED.txt README-DELTA.txt APPLY.sh
-echo "Selesai: berkas lama dihapus dan berkas pembantu dibersihkan."
+echo "Selesai: berkas pembantu dibersihkan."

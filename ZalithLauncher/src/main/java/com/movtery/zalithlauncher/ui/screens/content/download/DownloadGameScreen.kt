@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download
 
+import androidx.compose.runtime.remember
+import com.movtery.zalithlauncher.ui.screens.content.zynz.RustInstallDialog
+import com.movtery.zalithlauncher.game.horizon.RustInstaller
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -257,20 +260,35 @@ fun DownloadGameScreen(
                 entry<NormalNavKey.DownloadGame.SelectGameVersion> {
                     if (LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ) {
                         //Zynz：单一弹窗 CREATE NEW INSTALLATION，沿用同一安装流程
-                        ZynzCreateInstallationModal(
-                            onCreate = startInstall,
-                            onCreateEdition = { name ->
-                                //Instance Rust Edition (mesin Rust): dibuat seperti instalasi biasa, tanpa unduhan JVM
-                                runCatching { RustEdition.create(getGameHome(), name) }
-                                    .onSuccess {
-                                        VersionsManager.refresh("[DownloadGame] RustEdition.create", name)
-                                        Toast.makeText(context, context.getString(R.string.zynz_new_edition_created, name), Toast.LENGTH_LONG).show()
-                                    }
-                                    .onFailure { e ->
-                                        Toast.makeText(context, context.getString(R.string.zynz_new_edition_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
-                                    }
-                            },
-                        )
+                        //Rust Edition: file game (unduh, runtime Java, siapkan) dipasang Zynz sendiri setelah instance dibuat
+                        var rustInstallName by remember { mutableStateOf<String?>(null) }
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                            ZynzCreateInstallationModal(
+                                onCreate = startInstall,
+                                onCreateEdition = { name ->
+                                    //Instance Rust Edition (mesin Rust): dibuat seperti instalasi biasa, tanpa unduhan JVM
+                                    runCatching { RustEdition.create(getGameHome(), name) }
+                                        .onSuccess {
+                                            VersionsManager.refresh("[DownloadGame] RustEdition.create", name)
+                                            if (RustInstaller.isPrepared(context)) {
+                                                Toast.makeText(context, context.getString(R.string.zynz_new_edition_created, name), Toast.LENGTH_LONG).show()
+                                            } else {
+                                                rustInstallName = name
+                                            }
+                                        }
+                                        .onFailure { e ->
+                                            Toast.makeText(context, context.getString(R.string.zynz_new_edition_failed, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+                                        }
+                                },
+                            )
+                            rustInstallName?.let { name ->
+                                RustInstallDialog(onFinished = { ok ->
+                                    rustInstallName = null
+                                    val message = if (ok) R.string.zynz_new_edition_installed else R.string.zynz_new_edition_install_later
+                                    Toast.makeText(context, context.getString(message, name), Toast.LENGTH_LONG).show()
+                                })
+                            }
+                        }
                         return@entry
                     }
                     SelectGameVersionScreen(

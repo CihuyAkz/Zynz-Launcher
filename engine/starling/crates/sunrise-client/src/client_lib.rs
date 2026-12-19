@@ -191,6 +191,9 @@ pub use sunrise_sim::raid;
 pub use sunrise_sim::random_tick_sections;
 pub use sunrise_sim::raw_payloads;
 pub mod preparer;
+// Zynz Launcher: the game's files installed without the game (Zynz's Create installation).
+#[cfg(target_os = "android")]
+pub mod zynz_install;
 pub mod realms;
 pub use sunrise_sim::recipe_book;
 pub mod recipe_book_screen;

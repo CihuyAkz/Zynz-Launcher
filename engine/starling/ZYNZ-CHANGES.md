@@ -15,6 +15,12 @@ sini. Berkas ini mencatat apa yang berbeda dari upstream, sebagai pemberitahuan 
 | 0004 | client ID Azure bukan milik Starling lagi: dibaca dari `ZYNZ_MSA_CLIENT_ID` saat build |
 | 0005 | launcher Starling dilewati: `ha_launcher::start` selalu memilih Game, `back_to_launcher` tidak berbuat apa-apa, pertanyaan "Game atau Launcher" dilewati |
 
+## Pemasang untuk Zynz
+
+- Ditambah `crates/sunrise-client/src/zynz_install.rs` (terdaftar di `client_lib.rs`) dan `packaging/android/java/io/github/juanluci/starling/ZynzInstallActivity.java`.
+- `android.rs` (`main`): bila `ZYNZ_INSTALL` diset, memanggil `zynz_install::run` (unduh file resmi, siapkan resource, hapus unduhan) lalu mengakhiri proses, tanpa membuka jendela game.
+  Pemasangan memakai fungsi yang sama dengan penyiapan pertama di dalam game (`accounts::download_files`, `preparer::start`) dan melaporkan kemajuannya ke `install-status.json`.
+
 ## Perubahan struktur
 
 - Dibuang: `crates/sunrise-client/src/ha_launcher/{launcher.rs, launcher_pages.rs, launcher_gesture.rs, chooser.rs}`,

@@ -45,6 +45,28 @@ untuk instance yang dipilih (instance Java tetap dijalankan lewat JVM). Pola UI-
 - Mengubah `engine/starling` mengganti tanda Release: jalankan ulang workflow "Bangun mesin Rust (Horizon)", lalu bangun APK lagi.
 - Bila mesin sedang berjalan di latar, PLAY pada instance lain hanya membawa mesin yang sama ke depan (tutup mesin dulu untuk berganti instance).
 
+## Pemasangan file game oleh Zynz (bukan layar penyiapan Starling)
+
+Membuat instance Rust Edition tidak lagi berhenti pada entri kosong. Seperti instalasi Java, Zynz menjalankan pemasangannya sendiri dengan
+dialognya sendiri (**INSTALLING RUST EDITION**): unduh file resmi Minecraft 26.3 (server jar, library, aset; tiap berkas dicek hash-nya),
+unduh runtime Java 25 sementara dan ekstrak, jalankan `sunrise-prepare`, salin suara dan tekstur kontrol, lalu hapus file unduhan dan runtime-nya.
+Layar penyiapan di dalam game tidak dipakai lagi pada jalur normal.
+
+- Kode Zynz: `game/horizon/RustInstaller.kt` (logika, membaca status), `ui/screens/content/zynz/RustInstallDialog.kt` (dialog),
+  `DownloadGameScreen.kt` (dipanggil setelah CREATE), `LauncherElements.kt` (PLAY memasang dulu bila file game belum siap: `LaunchGameOperation.InstallRust`).
+- Kode mesin: `engine/starling/crates/sunrise-client/src/zynz_install.rs` (langkah unduh dan siapkan, dipanggil dari `android::main` bila
+  `ZYNZ_INSTALL` diset, sebelum jendela game dibuat) dan `ZynzInstallActivity.java` (activity transparan di proses `:rust`; mengisi `ZYNZ_INSTALL`).
+  Manifest mendaftarkan activity itu; kelas Java-nya ikut terpasang lewat pengemas mesin seperti kelas Starling lainnya.
+- Antarmuka: mesin menulis `files/starling/install-status.json` (`phase`: check, download, java, unpack, prepare, cleanup, done, failed, cancelled;
+  `done`/`total` dalam bita; `message`; `updated` dalam ms) tiap 0,5 detik. Zynz membuat `files/starling/install-cancel` untuk meminta berhenti.
+- Hasilnya (`files/starling/resources`) dipakai bersama semua instance Rust Edition, jadi hanya instance pertama yang menunggu. Dianggap siap bila
+  `resources/sunrise-resources.json` dan `resources/assets/minecraft/sounds.json` ada (`RustInstaller.isPrepared` = `zynz_install::prepared`).
+- Pemasang berjalan di proses `:rust`, sama dengan game, jadi tidak bisa jalan bersamaan dengan game; Zynz menolaknya lebih dulu. Setelah selesai Zynz
+  menunggu proses itu berakhir (sampai 10 detik) sebelum membuka game, karena mesin menolak start kedua di proses yang sama.
+- Build online (`STARLING_ONLINE=1`) menolak mengunduh tanpa akun Microsoft; build Zynz (offline) tidak.
+- Mengubah `engine/starling` mengganti tanda Release: jalankan ulang workflow "Bangun mesin Rust (Horizon)" lebih dulu.
+- Belum dikompilasi atau diuji di perangkat (tidak ada Rust/NDK/Android SDK di tempat pembuatan).
+
 ## Sumber lokal: `engine/starling`
 
 Sumber mesin sekarang ada di repo ini, di `engine/starling`, supaya mudah diubah langsung (`source_dir=engine/starling` di

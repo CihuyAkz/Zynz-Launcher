@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
+import com.movtery.zalithlauncher.ui.screens.content.zynz.RustInstallDialog
+import com.movtery.zalithlauncher.game.horizon.RustInstaller
 import android.app.Activity
 import android.net.Uri
 import android.os.Parcelable
@@ -151,6 +153,9 @@ sealed interface LaunchGameOperation {
         val quickPlay: QuickPlay?
     ): LaunchGameOperation
 
+    /** Zynz: file game Rust Edition belum terpasang; dipasang dulu (dialog Zynz), lalu mesin dibuka */
+    data class InstallRust(val version: Version) : LaunchGameOperation
+
     /** 尝试启动：启动前检查一些东西 */
     data class TryLaunch(
         val version: Version?,
@@ -200,6 +205,18 @@ fun LaunchGameOperation(
 
     when (val operation = launchGameOperation) {
         is LaunchGameOperation.None -> {}
+        is LaunchGameOperation.InstallRust -> {
+            RustInstallDialog(onFinished = { ok ->
+                launchGameViewModel.updateOperation(LaunchGameOperation.None)
+                if (ok) {
+                    HorizonEngine.launch(
+                        activity,
+                        AccountsManager.currentAccountFlow.value,
+                        operation.version.getEditionGameDir()
+                    )
+                }
+            })
+        }
         is LaunchGameOperation.NoVersion -> {
             LaunchedEffect(Unit) {
                 eventViewModel.sendToast(androidText(R.string.game_launch_no_version))
@@ -295,6 +312,13 @@ fun LaunchGameOperation(
                 //Instance Rust Edition (mesin Rust): tanpa JVM, renderer, atau pemeriksaan plugin. Akun boleh kosong,
                 //mesin punya layar akunnya sendiri. Folder game milik instance ini ikut dikirim ke mesin.
                 if (version.isRustEdition()) {
+                    //File game belum siap (instance dibuat sebelum pemasang ada, atau mesin diperbarui): pasang dulu
+                    if (HorizonEngine.availability(activity) is HorizonEngine.Availability.Ready &&
+                        !RustInstaller.isPrepared(activity)
+                    ) {
+                        launchGameViewModel.updateOperation(LaunchGameOperation.InstallRust(version))
+                        return@LaunchedEffect
+                    }
                     launchGameViewModel.updateOperation(LaunchGameOperation.None)
                     HorizonEngine.launch(activity, AccountsManager.currentAccountFlow.value, version.getEditionGameDir())
                     return@LaunchedEffect

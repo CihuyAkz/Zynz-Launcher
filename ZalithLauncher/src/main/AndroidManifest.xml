@@ -249,6 +249,24 @@
             <meta-data android:name="android.app.lib_name" android:value="sunrise_android" />
             <meta-data android:name="android.app.func_name" android:value="starling_on_create" />
         </activity>
+        <!--
+            Pemasang file game Rust Edition (unduh, runtime Java, siapkan) tanpa membuka game: dibuka oleh Zynz dari
+            "Create installation". Proses :rust yang sama dengan mesin (folder datanya sama); transparan dan tidak
+            menerima sentuhan, progresnya ditampilkan dialog Zynz lewat files/starling/install-status.json.
+        -->
+        <activity
+            android:name="io.github.juanluci.starling.ZynzInstallActivity"
+            android:exported="false"
+            android:process=":rust"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.rustinstall"
+            android:excludeFromRecents="true"
+            android:resizeableActivity="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|screenSize|smallestScreenSize|layoutDirection|colorMode|fontWeightAdjustment|grammaticalGender">
+            <meta-data android:name="android.app.lib_name" android:value="sunrise_android" />
+            <meta-data android:name="android.app.func_name" android:value="starling_on_create" />
+        </activity>
         <!-- Memulai ulang mesin (mis. setelah ganti API grafis) lewat activity ini, di prosesnya sendiri. -->
         <activity
             android:name="io.github.juanluci.starling.LauncherActivity"

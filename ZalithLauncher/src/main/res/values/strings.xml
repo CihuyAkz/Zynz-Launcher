@@ -3574,4 +3574,22 @@
     <string name="settings_launcher_smooth_scroll_title">Smooth scrolling</string>
     <string name="settings_launcher_smooth_scroll_summary">Turns off the edge fade effect on lists. Reduces lag while scrolling on weaker devices</string>
     <string name="zynz_account_more">More actions</string>
+    <!-- Pemasangan file game Rust Edition oleh Zynz -->
+    <string name="zynz_rust_install_title">INSTALLING RUST EDITION</string>
+    <string name="zynz_rust_install_phase_check">Checking game files…</string>
+    <string name="zynz_rust_install_phase_download">Downloading Minecraft files…</string>
+    <string name="zynz_rust_install_phase_java">Downloading Java runtime…</string>
+    <string name="zynz_rust_install_phase_unpack">Extracting…</string>
+    <string name="zynz_rust_install_phase_prepare">Preparing game files…</string>
+    <string name="zynz_rust_install_phase_cleanup">Cleaning up…</string>
+    <string name="zynz_rust_install_note">This is done once. Keep Zynz open; it continues if you switch apps.</string>
+    <string name="zynz_rust_install_failed">Installation failed</string>
+    <string name="zynz_rust_install_retry">RETRY</string>
+    <string name="zynz_rust_install_close">CLOSE</string>
+    <string name="zynz_rust_install_err_generic">The game files could not be installed.</string>
+    <string name="zynz_rust_install_err_running">The Rust engine is already running. Close it, then try again.</string>
+    <string name="zynz_rust_install_err_start">The installer did not start. Try again.</string>
+    <string name="zynz_rust_install_err_died">The installer stopped unexpectedly. Try again.</string>
+    <string name="zynz_new_edition_installed">Rust Edition instance \"%1$s\" created and its game files installed. Press PLAY to open it.</string>
+    <string name="zynz_new_edition_install_later">Instance \"%1$s\" created, but its game files are not installed yet. PLAY will install them.</string>
 </resources>

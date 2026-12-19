@@ -1913,4 +1913,22 @@
     <string name="settings_launcher_smooth_scroll_title">Scroll mulus</string>
     <string name="settings_launcher_smooth_scroll_summary">Mematikan efek memudar di tepi daftar. Mengurangi lag saat scroll di perangkat yang kurang kuat</string>
     <string name="zynz_account_more">Aksi lainnya</string>
+    <!-- Pemasangan file game Rust Edition oleh Zynz -->
+    <string name="zynz_rust_install_title">MEMASANG RUST EDITION</string>
+    <string name="zynz_rust_install_phase_check">Memeriksa file game…</string>
+    <string name="zynz_rust_install_phase_download">Mengunduh file Minecraft…</string>
+    <string name="zynz_rust_install_phase_java">Mengunduh runtime Java…</string>
+    <string name="zynz_rust_install_phase_unpack">Mengekstrak…</string>
+    <string name="zynz_rust_install_phase_prepare">Menyiapkan file game…</string>
+    <string name="zynz_rust_install_phase_cleanup">Membersihkan…</string>
+    <string name="zynz_rust_install_note">Hanya sekali. Biarkan Zynz terbuka; tetap berjalan bila kamu pindah aplikasi.</string>
+    <string name="zynz_rust_install_failed">Pemasangan gagal</string>
+    <string name="zynz_rust_install_retry">ULANGI</string>
+    <string name="zynz_rust_install_close">TUTUP</string>
+    <string name="zynz_rust_install_err_generic">File game tidak bisa dipasang.</string>
+    <string name="zynz_rust_install_err_running">Mesin Rust sedang berjalan. Tutup dulu, lalu coba lagi.</string>
+    <string name="zynz_rust_install_err_start">Pemasang tidak mulai. Coba lagi.</string>
+    <string name="zynz_rust_install_err_died">Pemasang berhenti tiba-tiba. Coba lagi.</string>
+    <string name="zynz_new_edition_installed">Instance Rust Edition \"%1$s\" dibuat dan file game-nya terpasang. Tekan PLAY untuk membukanya.</string>
+    <string name="zynz_new_edition_install_later">Instance \"%1$s\" dibuat, tetapi file game-nya belum terpasang. PLAY akan memasangnya.</string>
 </resources>
