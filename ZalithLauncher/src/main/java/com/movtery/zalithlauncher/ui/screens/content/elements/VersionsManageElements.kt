@@ -694,7 +694,10 @@ fun VersionItemLayout(
         scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
     }
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        },
         color = color,
         contentColor = contentColor,
         shape = MaterialTheme.shapes.large,

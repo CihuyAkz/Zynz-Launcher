@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -65,6 +66,15 @@ private fun TextStyle.ore() = copy(fontFamily = ZynzFont)
 /** Shapes() menuntut CornerBasedShape, bukan RectangleShape; sudut 0dp = persegi. */
 private val OreSquareShape: CornerBasedShape = RoundedCornerShape(0.dp)
 
+/** Shapes konstan: satu instance untuk seluruh aplikasi, tidak dialokasikan ulang. */
+private val OreShapes = Shapes(
+    extraSmall = OreSquareShape,
+    small = OreSquareShape,
+    medium = OreSquareShape,
+    large = OreSquareShape,
+    extraLarge = OreSquareShape,
+)
+
 /**
  * Menimpa bentuk (tanpa sudut membulat), font piksel, dan warna Material
  * agar komponen katalog asli Zalith 2 tampil bergaya Ore UI.
@@ -76,10 +86,21 @@ fun ZynzOreScope(content: @Composable () -> Unit) {
         content()
         return
     }
-    val t = MaterialTheme.typography
-    val c = MaterialTheme.colorScheme
-    MaterialTheme(
-        colorScheme = c.copy(
+    val baseTypography = MaterialTheme.typography
+    val baseColors = MaterialTheme.colorScheme
+    // Di-remember: sebelumnya objek Typography/ColorScheme/Shapes dibuat ulang di setiap rekomposisi,
+    // sehingga seluruh isi katalog ikut dirender ulang (penyebab scroll patah-patah).
+    val typography = remember(baseTypography) {
+        baseTypography.copy(
+            displayLarge = baseTypography.displayLarge.ore(), displayMedium = baseTypography.displayMedium.ore(), displaySmall = baseTypography.displaySmall.ore(),
+            headlineLarge = baseTypography.headlineLarge.ore(), headlineMedium = baseTypography.headlineMedium.ore(), headlineSmall = baseTypography.headlineSmall.ore(),
+            titleLarge = baseTypography.titleLarge.ore(), titleMedium = baseTypography.titleMedium.ore(), titleSmall = baseTypography.titleSmall.ore(),
+            bodyLarge = baseTypography.bodyLarge.ore(), bodyMedium = baseTypography.bodyMedium.ore(), bodySmall = baseTypography.bodySmall.ore(),
+            labelLarge = baseTypography.labelLarge.ore(), labelMedium = baseTypography.labelMedium.ore(), labelSmall = baseTypography.labelSmall.ore(),
+        )
+    }
+    val colors = remember(baseColors) {
+        baseColors.copy(
             primary = OreColors.Green,
             onPrimary = OreColors.Text,
             primaryContainer = OreColors.Green,
@@ -90,21 +111,12 @@ fun ZynzOreScope(content: @Composable () -> Unit) {
             onSurfaceVariant = OreColors.TextMuted,
             outline = OreColors.Outline,
             outlineVariant = OreColors.GrayDark,
-        ),
-        shapes = Shapes(
-            extraSmall = OreSquareShape,
-            small = OreSquareShape,
-            medium = OreSquareShape,
-            large = OreSquareShape,
-            extraLarge = OreSquareShape,
-        ),
-        typography = t.copy(
-            displayLarge = t.displayLarge.ore(), displayMedium = t.displayMedium.ore(), displaySmall = t.displaySmall.ore(),
-            headlineLarge = t.headlineLarge.ore(), headlineMedium = t.headlineMedium.ore(), headlineSmall = t.headlineSmall.ore(),
-            titleLarge = t.titleLarge.ore(), titleMedium = t.titleMedium.ore(), titleSmall = t.titleSmall.ore(),
-            bodyLarge = t.bodyLarge.ore(), bodyMedium = t.bodyMedium.ore(), bodySmall = t.bodySmall.ore(),
-            labelLarge = t.labelLarge.ore(), labelMedium = t.labelMedium.ore(), labelSmall = t.labelSmall.ore(),
-        ),
+        )
+    }
+    MaterialTheme(
+        colorScheme = colors,
+        shapes = OreShapes,
+        typography = typography,
         content = content,
     )
 }

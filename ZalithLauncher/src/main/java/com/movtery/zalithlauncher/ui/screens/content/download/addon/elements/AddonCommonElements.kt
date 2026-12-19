@@ -244,10 +244,7 @@ fun AddonIcon(
         }
     }
 
-    //预加载
-    LaunchedEffect(imageRequest) {
-        imageRequest?.let { context.imageLoader.enqueue(it) }
-    }
+    // rememberAsyncImagePainter sudah memuat gambar; enqueue ganda per item dihapus agar scroll ringan.
 
     val painter = rememberAsyncImagePainter(
         model = imageRequest,

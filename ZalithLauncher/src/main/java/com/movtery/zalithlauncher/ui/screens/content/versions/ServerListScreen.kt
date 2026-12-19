@@ -788,7 +788,10 @@ private fun ServerItem(
     //Zynz (.server-card): sudut 5dp, latar rgba(44,42,55,.78), garis tipis
     val zynz = LauncherSettings.launcherColorTheme.state == ColorThemeType.ZYNZ
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        },
         onClick = onClick,
         shape = if (zynz) RoundedCornerShape(5.dp) else shape,
         color = if (zynz) Color(0xC72C2A37) else itemColor,

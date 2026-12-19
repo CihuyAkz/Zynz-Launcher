@@ -448,7 +448,10 @@ private fun ResultLayout(
                 BackgroundCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+                        .graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        },
                     shape = MaterialTheme.shapes.large,
                 ) {
                     Column(
@@ -487,7 +490,10 @@ private fun ResultLayout(
             ScreenshotItemLayout(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+                    .graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        },
                 screenshot = screenshot,
                 shape = MaterialTheme.shapes.large,
             )

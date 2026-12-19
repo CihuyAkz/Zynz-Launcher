@@ -106,7 +106,10 @@ fun FavoriteProjectLayout(
     }
 
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        },
         shape = shape,
         color = color,
         contentColor = contentColor,
