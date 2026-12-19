@@ -64,6 +64,8 @@ class EventViewModel : ViewModel() {
             data object RefreshSize : Game
             /** 打开 NoteWeaver 播放器 */
             data object OpenNoteWeaver : Game
+            /** Buka pengontrol musik ZynzTify di dalam game */
+            data object OpenZynzTify : Game
             /** 用户按下系统返回键 */
             data object OnBack : Game
             /** [com.movtery.zalithlauncher.game.launch.handler.AbstractHandler.onResume] */

@@ -450,6 +450,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
 
     private val noteWeaverViewModel: NoteWeaverViewModel by viewModels()
 
+    /** Naik setiap kali pengguna menekan ZynzTify di menu game; dibaca oleh overlay. */
+    private val zynzTifyOpenRequest = androidx.compose.runtime.mutableIntStateOf(0)
+
     /** View used to locate the layout hosting SDL's text input bridge. */
     private var gameTextureView: TextureView? = null
 
@@ -534,6 +537,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                     }
                     is EventViewModel.Event.Game.OpenNoteWeaver -> {
                         noteWeaverViewModel.openPlayer()
+                    }
+                    is EventViewModel.Event.Game.OpenZynzTify -> {
+                        zynzTifyOpenRequest.intValue++
                     }
                     is EventViewModel.Event.Game.SwitchIme -> {
                         vmViewModel.textInputMode = event.mode ?: vmViewModel.textInputMode.switch()
@@ -627,7 +633,10 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                 NoteWeaverPanel(viewModel = noteWeaverViewModel)
 
                 //ZynzTify: overlay musik ala Spotify + kontrol di dalam game
-                com.movtery.zalithlauncher.ui.components.ZynzTifyGameOverlay(modifier = Modifier.fillMaxSize())
+                com.movtery.zalithlauncher.ui.components.ZynzTifyGameOverlay(
+                    modifier = Modifier.fillMaxSize(),
+                    openRequest = zynzTifyOpenRequest.intValue
+                )
             }
         }
 

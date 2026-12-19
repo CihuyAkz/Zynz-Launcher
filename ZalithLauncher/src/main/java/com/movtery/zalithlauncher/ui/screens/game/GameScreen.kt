@@ -777,6 +777,10 @@ fun GameScreen(
                 viewModel.gameMenuState = MenuState.HIDE
                 eventViewModel.sendEvent(EventViewModel.Event.Game.OpenNoteWeaver)
             },
+            onOpenZynzTify = {
+                viewModel.gameMenuState = MenuState.HIDE
+                eventViewModel.sendEvent(EventViewModel.Event.Game.OpenZynzTify)
+            },
             enableTerracotta = MiscSettings.enableTerracotta.state,
             onOpenTerracottaMenu = { terracottaViewModel.openMenu() },
             onRefreshWindowSize = { eventViewModel.sendEvent(EventViewModel.Event.Game.RefreshSize) },

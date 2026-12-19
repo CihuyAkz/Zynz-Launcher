@@ -114,6 +114,7 @@ fun GameMenuSubscreen(
     onForceClose: () -> Unit,
     onSwitchLog: () -> Unit,
     onOpenNoteWeaver: () -> Unit,
+    onOpenZynzTify: () -> Unit,
     enableTerracotta: Boolean,
     onOpenTerracottaMenu: () -> Unit,
     onRefreshWindowSize: () -> Unit,
@@ -200,6 +201,7 @@ fun GameMenuSubscreen(
                 onForceClose = onForceClose,
                 onSwitchLog = onSwitchLog,
                 onOpenNoteWeaver = onOpenNoteWeaver,
+                onOpenZynzTify = onOpenZynzTify,
                 enableTerracotta = enableTerracotta,
                 onOpenTerracottaMenu = onOpenTerracottaMenu,
                 onRefreshWindowSize = onRefreshWindowSize,
@@ -214,6 +216,7 @@ private fun GameActionContent(
     onForceClose: () -> Unit,
     onSwitchLog: () -> Unit,
     onOpenNoteWeaver: () -> Unit,
+    onOpenZynzTify: () -> Unit,
     enableTerracotta: Boolean,
     onOpenTerracottaMenu: () -> Unit,
     onRefreshWindowSize: () -> Unit,
@@ -275,6 +278,17 @@ private fun GameActionContent(
                 modifier = Modifier.fillMaxWidth(),
                 text = "NoteWeaver",
                 onClick = onOpenNoteWeaver,
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+
+        //ZynzTify: pengontrol musik
+        item {
+            MenuTextButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.zynztify_title),
+                onClick = onOpenZynzTify,
                 color = color,
                 contentColor = contentColor,
             )

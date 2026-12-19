@@ -288,7 +288,30 @@ private fun ZynzTopNav(
         NavItem(text = stringResource(R.string.zynz_play), active = true, onClick = {})
         NavItem(text = stringResource(R.string.zynz_nav_content), active = false, onClick = onContent)
         NavItem(text = stringResource(R.string.terracotta).uppercase(), active = false, onClick = onMultiplayer)
-        NavItem(text = stringResource(R.string.zynztify_title).uppercase(), active = false, onClick = onZynzTify)
+        NavIconItem(
+            iconRes = R.drawable.ic_zynztify,
+            contentDescription = stringResource(R.string.zynztify_title),
+            onClick = onZynzTify,
+        )
+    }
+}
+
+/** Tombol ikon kecil (vector/SVG) di bilah navigasi, dipakai untuk ZynzTify. */
+@Composable
+private fun NavIconItem(@androidx.annotation.DrawableRes iconRes: Int, contentDescription: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(NavItemShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(
+            painter = androidx.compose.ui.res.painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = Color(0xFFE8E4ED),
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 

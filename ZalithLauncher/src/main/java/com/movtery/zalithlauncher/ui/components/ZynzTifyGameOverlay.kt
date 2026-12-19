@@ -79,12 +79,13 @@ private const val TOAST_MS = 4_000L
 /**
  * In-game ZynzTify overlay (runs in the `:game` process):
  *  - a Spotify-style "now playing" toast whenever the song changes;
- *  - a small handle that opens a mini controller (previous / play-pause / next / seek);
- *  - the controller can be hidden down to a nearly invisible dot; the choice is remembered.
+ *  - a mini controller (previous / play-pause / next / seek) opened from the game's hamburger menu
+ *    (the menu button raises [openRequest]); there is no always-on-screen handle any more;
+ *  - the controller's hide button turns the song-change toast off; opening it from the menu turns it back on.
  * Everywhere else the overlay does not consume touches, so it never gets in the way of the game.
  */
 @Composable
-fun ZynzTifyGameOverlay(modifier: Modifier = Modifier) {
+fun ZynzTifyGameOverlay(modifier: Modifier = Modifier, openRequest: Int = 0) {
     val context = LocalContext.current
     DisposableEffect(Unit) {
         ZynzTifyRemote.register(context)
@@ -119,6 +120,21 @@ fun ZynzTifyGameOverlay(modifier: Modifier = Modifier) {
             progress = if (remote.durationMs > 0) pos.toFloat() / remote.durationMs else 0f
             if (!remote.isPlaying) break
             delay(500)
+        }
+    }
+
+    //Dibuka dari tombol ZynzTify di menu game (menu hamburger)
+    LaunchedEffect(openRequest) {
+        if (openRequest > 0) {
+            if (remote.hasTrack) {
+                hidden = false
+                prefs.edit().putBoolean(KEY_HIDDEN, false).apply()
+                expanded = true
+            } else {
+                android.widget.Toast.makeText(
+                    context, context.getString(R.string.zynztify_nothing_playing), android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 
@@ -170,37 +186,6 @@ fun ZynzTifyGameOverlay(modifier: Modifier = Modifier) {
                     onOpen = { toastVisible = false; expanded = true },
                     onDismiss = { toastVisible = false },
                 )
-            }
-
-            //Pegangan kecil; saat disembunyikan hanya tersisa titik samar
-            if (!expanded) {
-                if (hidden) {
-                    Box(
-                        modifier = Modifier
-                            .size(14.dp)
-                            .clip(CircleShape)
-                            .background(OverlayGreen.copy(alpha = 0.25f))
-                            .clickable {
-                                hidden = false
-                                prefs.edit().putBoolean(KEY_HIDDEN, false).apply()
-                                expanded = true
-                            }
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(OverlayBg.copy(alpha = 0.55f))
-                            .clickable { expanded = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_music_note), null,
-                            tint = OverlayGreen, modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
             }
         }
     }
