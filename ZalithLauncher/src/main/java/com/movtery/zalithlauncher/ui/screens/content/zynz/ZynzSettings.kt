@@ -354,7 +354,7 @@ private fun zynzResettableUnits(key: TitledNavKey): List<AbstractSettingUnit<*>>
         LauncherSettings.launcherLanguage, LauncherSettings.launcherFullScreen,
         LauncherSettings.launcherFestivalEffects, LauncherSettings.launcherSwapAnimEnabled,
         LauncherSettings.launcherAnimateSpeedLevel, LauncherSettings.launcherActionMenuSide,
-        LauncherSettings.launcherTaskMenuExpanded, LauncherSettings.launcherBackgroundOpacity,
+        LauncherSettings.launcherTaskMenuExpanded, LauncherSettings.launcherSmoothScroll, LauncherSettings.launcherBackgroundOpacity,
         LauncherSettings.videoBackgroundVolume, LauncherSettings.backgroundBlur,
         LauncherSettings.backgroundBlurType, LauncherSettings.launcherLogRetentionDays,
         LauncherSettings.gameDownloadSource, LauncherSettings.addonPlatformSource,

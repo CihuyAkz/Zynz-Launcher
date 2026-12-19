@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.setting.LauncherSettings
 
 /**
  * 为可滚动的组件增加边缘渐隐的效果，可以很直观的提醒用户这里可以被滑动，
@@ -67,6 +68,8 @@ fun Modifier.fadeEdge(
     style: FadeStyle = createDefaultFadeStyle(direction)
 ): Modifier {
     val fadePx = with(LocalDensity.current) { length.toPx() }
+    //Scroll mulus: lewati offscreen compositing yang mahal pada setiap daftar
+    if (LauncherSettings.launcherSmoothScroll.state) return this
 
     return this
         //使用离屏合成，让混合模式只影响当前组件，不污染父级与同级元素
@@ -105,6 +108,8 @@ fun Modifier.fadeEdge(
     style: FadeStyle = createDefaultFadeStyle(direction)
 ): Modifier {
     val fadePx = with(LocalDensity.current) { length.toPx() }
+    //Scroll mulus: lewati offscreen compositing yang mahal pada setiap daftar
+    if (LauncherSettings.launcherSmoothScroll.state) return this
 
     return this
         //使用离屏合成，让混合模式只影响当前组件，不污染父级与同级元素

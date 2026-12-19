@@ -765,6 +765,8 @@ private fun CatalogGrid(
     }
 }
 
+private val CardGradient = Brush.linearGradient(listOf(Color(0x8A423D52), Color(0xC2222130)))
+
 /** Kartu proyek (`.zynz-catalog-card` pada HTML). */
 @Composable
 private fun ZynzCatalogCard(
@@ -786,30 +788,21 @@ private fun ZynzCatalogCard(
     val context = LocalContext.current
     val shape = RoundedCornerShape(5.dp)
 
-    // Animasi masuk 230 ms (zynz-catalog-card-enter), tertunda berjenjang
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        delay(index.coerceAtMost(5) * 20L)
-        progress.animateTo(1f, tween(230, easing = ZynzEase))
+    // Animasi masuk per kartu DIHAPUS: setiap kartu yang masuk viewport saat scroll menjalankan
+    // Animatable + delay + layer alpha (offscreen), dan itulah yang membuat scroll patah-patah.
+    val tagTexts = remember(loaders, categories) {
+        buildList {
+            addAll(loaders)
+            categories.forEach { add(context.getString(it.getDisplayName())) }
+        }.take(4)
     }
-
-    val tagTexts = buildList {
-        addAll(loaders)
-        categories.forEach { add(stringResource(it.getDisplayName())) }
-    }.take(4)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 112.dp)
-            .graphicsLayer {
-                alpha = progress.value
-                translationY = (1f - progress.value) * 8.dp.toPx()
-            }
             .clip(shape)
-            .background(
-                Brush.linearGradient(listOf(Color(0x8A423D52), Color(0xC2222130)))
-            )
+            .background(CardGradient)
             .border(BorderStroke(1.dp, Color(0x1AFFFFFF)), shape)
             .clickable(onClick = onClick)
             .padding(10.dp),

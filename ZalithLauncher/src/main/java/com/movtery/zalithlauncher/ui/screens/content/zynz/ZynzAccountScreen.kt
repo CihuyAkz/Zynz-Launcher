@@ -35,10 +35,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,14 +74,17 @@ import com.movtery.zalithlauncher.ui.theme.ZynzFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val CardShape = RoundedCornerShape(6.dp)
-private val SmallShape = RoundedCornerShape(3.dp)
-private val CardBg = Color(0xD427252F)
-private val CardBorder = BorderStroke(1.dp, Color(0x1CFFFFFF))
+private val PanelShape = RoundedCornerShape(8.dp)
+private val RowShape = RoundedCornerShape(6.dp)
+private val PanelBg = Color(0xB31F1D26)
+private val RowBg = Color(0x0DFFFFFF)
+private val ActiveBg = Color(0x2277D34C)
+private val SubText = Color(0xFFB4ADBF)
 
 /**
- * Layar Account versi Zynz (profiles-screen pada HTML). Hanya lapisan tampilan:
- * semua aksi dioper lewat lambda ke ViewModel Zalith yang sudah ada.
+ * Layar Account versi Zynz, dibuat lebih tenang: satu judul, tanpa eyebrow/badge/deskripsi,
+ * pratinjau skin digabung dengan akun aktif, dan aksi per akun dilipat ke satu menu.
+ * Hanya lapisan tampilan: semua aksi dioper lewat lambda ke ViewModel Zalith yang sudah ada.
  */
 @Composable
 fun ZynzAccountScreen(
@@ -94,123 +103,81 @@ fun ZynzAccountScreen(
     onDeleteAuthServer: (AuthServer) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var addExpanded by rememberSaveable { mutableStateOf(false) }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // page-top
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(R.string.zynz_account_eyebrow),
-                color = ZynzColors.Lime, fontFamily = ZynzButtonFont, fontSize = 10.sp,
-            )
-            Text(
-                stringResource(R.string.zynz_account_title),
-                color = Color.White, fontFamily = ZynzButtonFont, fontSize = 22.sp,
-            )
-            Text(
-                stringResource(R.string.zynz_account_desc),
-                color = ZynzColors.Muted, fontFamily = ZynzFont, fontSize = 10.sp,
-            )
-        }
+        Text(
+            stringResource(R.string.zynz_account_title),
+            color = Color.White, fontFamily = ZynzButtonFont, fontSize = 20.sp,
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth().weight(1f),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Kolom kiri: ACTIVE ACCOUNT + ADD ACCOUNT
+            // Kiri: akun aktif + pratinjau skin
             Column(
                 modifier = Modifier
-                    .weight(0.42f)
+                    .weight(0.4f)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ActiveAccountCard(currentAccount)
-                AddAccountCard(
-                    authServers = authServers,
-                    onMicrosoftLogin = onMicrosoftLogin,
-                    onOfflineLogin = onOfflineLogin,
-                    onAuthServerLogin = onAuthServerLogin,
-                    onAddAuthServer = onAddAuthServer,
-                    onDeleteAuthServer = onDeleteAuthServer,
-                )
+                ActivePanel(currentAccount, onChangeSkin)
             }
-            // Kolom kanan: MY ACCOUNTS + SKIN
+            // Kanan: daftar akun, dan form tambah akun hanya saat dibuka
             Column(
                 modifier = Modifier
-                    .weight(0.58f)
+                    .weight(0.6f)
                     .fillMaxHeight()
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                MyAccountsCard(
+                AccountsPanel(
                     accounts = accounts,
                     currentAccount = currentAccount,
+                    addExpanded = addExpanded,
+                    onToggleAdd = { addExpanded = !addExpanded },
                     onSelect = onSelect,
                     onRefresh = onRefresh,
                     onChangeSkin = onChangeSkin,
                     onCopyUuid = onCopyUuid,
                     onDelete = onDelete,
                 )
-                SkinCard(currentAccount, onChangeSkin)
+                if (addExpanded) {
+                    AddAccountPanel(
+                        authServers = authServers,
+                        onMicrosoftLogin = onMicrosoftLogin,
+                        onOfflineLogin = onOfflineLogin,
+                        onAuthServerLogin = onAuthServerLogin,
+                        onAddAuthServer = onAddAuthServer,
+                        onDeleteAuthServer = onDeleteAuthServer,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ZynzCard(
-    eyebrow: String,
-    title: String,
-    badge: String? = null,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
+private fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(CardShape)
-            .background(CardBg)
-            .border(CardBorder, CardShape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(eyebrow, color = Color(0xFFA99ABF), fontFamily = ZynzButtonFont, fontSize = 8.sp)
-                Text(title, color = Color(0xFFF4F1F8), fontFamily = ZynzButtonFont, fontSize = 13.sp)
-            }
-            if (badge != null) ZynzBadge(badge)
-        }
-        content()
-    }
+            .clip(PanelShape)
+            .background(PanelBg)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { content() }
 }
 
 @Composable
-private fun ZynzBadge(text: String, color: Color = ZynzColors.Muted) {
-    Text(
-        text,
-        color = color,
-        fontFamily = ZynzButtonFont,
-        fontSize = 8.sp,
-        modifier = Modifier
-            .border(BorderStroke(1.dp, Color(0x21FFFFFF)), SmallShape)
-            .padding(horizontal = 7.dp, vertical = 5.dp),
-    )
-}
-
-@Composable
-private fun ActiveAccountCard(account: Account?) {
-    ZynzCard(
-        eyebrow = stringResource(R.string.zynz_account_current_session),
-        title = stringResource(R.string.zynz_account_active),
-        badge = stringResource(
-            if (account == null) R.string.zynz_account_not_signed_in else R.string.zynz_account_signed_in
-        ),
-    ) {
+private fun ActivePanel(account: Account?, onChangeSkin: (Account) -> Unit) {
+    Panel {
         // Pratinjau model pemain (skin + jubah asli dari akun terpilih)
         val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
         val armModel = account?.skinModelType?.toArmModel()
@@ -228,37 +195,26 @@ private fun ActiveAccountCard(account: Account?) {
         }
         if (account != null) {
             PetModelView(
-                modifier = Modifier.fillMaxWidth().height(150.dp),
+                modifier = Modifier.fillMaxWidth().height(170.dp),
                 skin = skinBytes,
                 cape = capeBytes,
                 arm = armModel,
                 yaw = Math.toRadians(35.0).toFloat(),
             )
         }
+
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(5.dp))
-                .background(Color(0x0AFFFFFF))
-                .border(BorderStroke(1.dp, Color(0x14FFFFFF)), RoundedCornerShape(5.dp))
-                .padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(SmallShape)
-                    .border(BorderStroke(1.dp, Color(0x29FFFFFF)), SmallShape),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(modifier = Modifier.size(40.dp).clip(RowShape), contentAlignment = Alignment.Center) {
                 if (account != null) {
-                    PlayerFace(account = account, avatarSize = 48.dp)
+                    PlayerFace(account = account, avatarSize = 40.dp)
                 } else {
-                    Text("?", color = Color.White, fontFamily = ZynzButtonFont, fontSize = 18.sp)
+                    Text("?", color = Color.White, fontFamily = ZynzButtonFont, fontSize = 16.sp)
                 }
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     account?.username ?: stringResource(R.string.zynz_account_none),
                     color = Color.White, fontFamily = ZynzButtonFont, fontSize = 12.sp,
@@ -267,181 +223,65 @@ private fun ActiveAccountCard(account: Account?) {
                 Text(
                     if (account != null) getAccountTypeName(account)
                     else stringResource(R.string.zynz_account_none_hint),
-                    color = Color(0xFFB8B2C2), fontFamily = ZynzFont, fontSize = 9.sp,
+                    color = SubText, fontFamily = ZynzFont, fontSize = 9.sp,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-    }
-}
 
-@Composable
-private fun AddAccountCard(
-    authServers: List<AuthServer>,
-    onMicrosoftLogin: () -> Unit,
-    onOfflineLogin: () -> Unit,
-    onAuthServerLogin: (AuthServer) -> Unit,
-    onAddAuthServer: () -> Unit,
-    onDeleteAuthServer: (AuthServer) -> Unit,
-) {
-    ZynzCard(
-        eyebrow = stringResource(R.string.zynz_account_signin_methods),
-        title = stringResource(R.string.zynz_account_add),
-        badge = stringResource(R.string.zynz_account_native_auth),
-    ) {
-        Text(
-            stringResource(R.string.zynz_account_add_desc),
-            color = Color(0xFFBCB5C6), fontFamily = ZynzFont, fontSize = 9.sp,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProviderButton(
-                logo = "M", logoColor = Color(0xFF2F7DD1),
-                title = stringResource(R.string.account_type_microsoft),
-                subtitle = stringResource(R.string.zynz_account_microsoft_desc),
-                onClick = onMicrosoftLogin,
+        if (account != null && account.isSkinChangeAllowed()) {
+            LimeButton(
+                stringResource(R.string.zynz_account_change_skin_btn),
+                onClick = { onChangeSkin(account) },
+                modifier = Modifier.fillMaxWidth(),
             )
-            // Server autentikasi pihak ketiga (Ely.by, LittleSkin, dst. yang ditambahkan pengguna)
-            authServers.forEach { server ->
-                ProviderButton(
-                    logo = server.serverName.firstOrNull()?.uppercase() ?: "S",
-                    logoColor = Color(0xFF3FA66B),
-                    title = server.serverName,
-                    subtitle = stringResource(R.string.zynz_account_authserver_desc),
-                    onClick = { onAuthServerLogin(server) },
-                    onLongAction = { onDeleteAuthServer(server) },
-                )
-            }
-            ProviderButton(
-                logo = "＋", logoColor = Color(0xFF5B5864),
-                title = stringResource(R.string.account_add_new_server_button),
-                subtitle = stringResource(R.string.zynz_account_add_server_desc),
-                onClick = onAddAuthServer,
-            )
-        }
-        // Offline box
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(5.dp))
-                .background(Color(0x0DFFFFFF))
-                .border(BorderStroke(1.dp, Color(0x14FFFFFF)), RoundedCornerShape(5.dp))
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.account_type_local),
-                    color = Color(0xFFF5F1FA), fontFamily = ZynzButtonFont, fontSize = 9.sp,
-                )
-                Text(
-                    stringResource(R.string.zynz_account_offline_desc),
-                    color = Color(0xFFB8B1C3), fontFamily = ZynzFont, fontSize = 8.sp,
-                )
-            }
-            LimeButton(stringResource(R.string.zynz_account_add_btn), onOfflineLogin)
         }
     }
 }
 
 @Composable
-private fun ProviderButton(
-    logo: String,
-    logoColor: Color,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    onLongAction: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(5.dp))
-            .background(Color(0x0FFFFFFF))
-            .border(BorderStroke(1.dp, Color(0x1AFFFFFF)), RoundedCornerShape(5.dp))
-            .clickable(onClick = onClick)
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(30.dp).clip(SmallShape).background(logoColor),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(logo, color = Color.White, fontFamily = ZynzButtonFont, fontSize = 13.sp)
-        }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                title, color = Color.White, fontFamily = ZynzButtonFont, fontSize = 10.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                subtitle, color = Color(0xFFB6AFC1), fontFamily = ZynzFont, fontSize = 8.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (onLongAction != null) {
-            Icon(
-                painter = painterResource(R.drawable.ic_delete_outlined),
-                contentDescription = stringResource(R.string.generic_delete),
-                tint = Color(0xFFC9B2F2),
-                modifier = Modifier.size(18.dp).clickable(onClick = onLongAction),
-            )
-        }
-        Text(
-            stringResource(R.string.zynz_account_sign_in),
-            color = ZynzColors.Lime, fontFamily = ZynzButtonFont, fontSize = 8.sp,
-        )
-    }
-}
-
-@Composable
-private fun LimeButton(text: String, onClick: () -> Unit) {
-    Text(
-        text,
-        color = Color(0xFF0B2100), fontFamily = ZynzButtonFont, fontSize = 9.sp,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .clip(SmallShape)
-            .background(Brush.verticalGradient(listOf(ZynzColors.Lime, ZynzColors.LimeDark)))
-            .border(BorderStroke(1.dp, Color(0x66000000)), SmallShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    )
-}
-
-@Composable
-private fun MyAccountsCard(
+private fun AccountsPanel(
     accounts: List<Account>,
     currentAccount: Account?,
+    addExpanded: Boolean,
+    onToggleAdd: () -> Unit,
     onSelect: (Account) -> Unit,
     onRefresh: (Account) -> Unit,
     onChangeSkin: (Account) -> Unit,
     onCopyUuid: (Account) -> Unit,
     onDelete: (Account) -> Unit,
 ) {
-    ZynzCard(
-        eyebrow = stringResource(R.string.zynz_account_saved),
-        title = stringResource(R.string.zynz_account_my_accounts),
-        badge = stringResource(R.string.zynz_account_count, accounts.size),
-    ) {
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.zynz_account_my_accounts),
+                color = Color.White, fontFamily = ZynzButtonFont, fontSize = 12.sp,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "${accounts.size}",
+                color = SubText, fontFamily = ZynzButtonFont, fontSize = 10.sp,
+                modifier = Modifier.padding(end = 10.dp),
+            )
+            LimeButton(
+                stringResource(if (addExpanded) R.string.generic_close else R.string.zynz_account_add_btn),
+                onClick = onToggleAdd,
+            )
+        }
+
         if (accounts.isEmpty()) {
             Text(
                 stringResource(R.string.account_no_account),
-                color = Color(0xFFB6AFC1), fontFamily = ZynzFont, fontSize = 9.sp,
+                color = SubText, fontFamily = ZynzFont, fontSize = 9.sp,
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(BorderStroke(1.dp, Color(0x24FFFFFF)), RoundedCornerShape(4.dp))
-                    .padding(vertical = 15.dp, horizontal = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
             )
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 accounts.forEach { account ->
-                    val active = currentAccount?.uniqueUUID == account.uniqueUUID
                     AccountEntry(
                         account = account,
-                        active = active,
+                        active = currentAccount?.uniqueUUID == account.uniqueUUID,
                         onSelect = { onSelect(account) },
                         onRefresh = { onRefresh(account) },
                         onChangeSkin = { onChangeSkin(account) },
@@ -464,88 +304,164 @@ private fun AccountEntry(
     onCopyUuid: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(5.dp)
+    var menu by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(if (active) Color(0x2677D34C) else Color(0x0AFFFFFF))
-            .border(BorderStroke(if (active) 2.dp else 1.dp, if (active) ZynzColors.Lime else Color(0x17FFFFFF)), shape)
+            .clip(RowShape)
+            .background(if (active) ActiveBg else RowBg)
             .clickable(enabled = !active, onClick = onSelect)
-            .padding(9.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PlayerFace(account = account, avatarSize = 34.dp)
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        PlayerFace(account = account, avatarSize = 32.dp)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 account.username, color = Color(0xFFF5F1FA), fontFamily = ZynzButtonFont, fontSize = 10.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                getAccountTypeName(account), color = Color(0xFFB4ADBF), fontFamily = ZynzFont, fontSize = 8.sp,
+                getAccountTypeName(account), color = SubText, fontFamily = ZynzFont, fontSize = 8.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        if (active) ZynzBadge(stringResource(R.string.zynz_active), ZynzColors.Lime)
-        EntryIcon(R.drawable.ic_refresh, R.string.generic_refresh,
-            enabled = account.accountType != AccountType.LOCAL.tag, onClick = onRefresh)
-        EntryIcon(R.drawable.ic_checkroom, R.string.account_wardrobe,
-            enabled = account.isSkinChangeAllowed(), onClick = onChangeSkin)
-        EntryIcon(R.drawable.ic_copy_all_outlined, R.string.account_local_uuid_copy, onClick = onCopyUuid)
-        EntryIcon(R.drawable.ic_delete_outlined, R.string.generic_delete, onClick = onDelete)
-    }
-}
-
-@Composable
-private fun EntryIcon(drawable: Int, desc: Int, enabled: Boolean = true, onClick: () -> Unit) {
-    Icon(
-        painter = painterResource(drawable),
-        contentDescription = stringResource(desc),
-        tint = if (enabled) Color(0xFFD8D2E2) else Color(0x55D8D2E2),
-        modifier = Modifier
-            .size(26.dp)
-            .clip(SmallShape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(4.dp),
-    )
-}
-
-@Composable
-private fun SkinCard(account: Account?, onChangeSkin: (Account) -> Unit) {
-    val canChange = account != null && account.isSkinChangeAllowed()
-    ZynzCard(
-        eyebrow = stringResource(R.string.zynz_account_customization),
-        title = stringResource(R.string.zynz_account_skin),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
+        if (active) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = stringResource(R.string.zynz_active),
+                tint = ZynzColors.Lime,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        // Semua aksi akun dilipat ke satu menu
+        Box {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert),
+                contentDescription = stringResource(R.string.zynz_account_more),
+                tint = Color(0xFFD8D2E2),
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(SmallShape)
-                    .background(Color(0x14FFFFFF)),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (account != null) PlayerFace(account = account, avatarSize = 32.dp)
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    stringResource(R.string.zynz_account_change_skin),
-                    color = Color.White, fontFamily = ZynzButtonFont, fontSize = 10.sp,
+                    .size(28.dp)
+                    .clip(RowShape)
+                    .clickable { menu = true }
+                    .padding(4.dp),
+            )
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.generic_refresh)) },
+                    enabled = account.accountType != AccountType.LOCAL.tag,
+                    onClick = { menu = false; onRefresh() },
                 )
-                Text(
-                    stringResource(
-                        if (canChange) R.string.zynz_account_skin_desc else R.string.zynz_account_skin_unavailable
-                    ),
-                    color = Color(0xFFB6AFC1), fontFamily = ZynzFont, fontSize = 8.sp,
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.account_wardrobe)) },
+                    enabled = account.isSkinChangeAllowed(),
+                    onClick = { menu = false; onChangeSkin() },
                 )
-            }
-            if (canChange) {
-                LimeButton(stringResource(R.string.zynz_account_change_skin_btn)) { onChangeSkin(account!!) }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.account_local_uuid_copy)) },
+                    onClick = { menu = false; onCopyUuid() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.generic_delete)) },
+                    onClick = { menu = false; onDelete() },
+                )
             }
         }
     }
+}
+
+@Composable
+private fun AddAccountPanel(
+    authServers: List<AuthServer>,
+    onMicrosoftLogin: () -> Unit,
+    onOfflineLogin: () -> Unit,
+    onAuthServerLogin: (AuthServer) -> Unit,
+    onAddAuthServer: () -> Unit,
+    onDeleteAuthServer: (AuthServer) -> Unit,
+) {
+    Panel {
+        Text(
+            stringResource(R.string.zynz_account_add),
+            color = Color.White, fontFamily = ZynzButtonFont, fontSize = 12.sp,
+        )
+        ProviderRow(
+            logo = "M", logoColor = Color(0xFF2F7DD1),
+            title = stringResource(R.string.account_type_microsoft),
+            onClick = onMicrosoftLogin,
+        )
+        // Server autentikasi pihak ketiga (Ely.by, LittleSkin, dst. yang ditambahkan pengguna)
+        authServers.forEach { server ->
+            ProviderRow(
+                logo = server.serverName.firstOrNull()?.uppercase() ?: "S",
+                logoColor = Color(0xFF3FA66B),
+                title = server.serverName,
+                onClick = { onAuthServerLogin(server) },
+                onDelete = { onDeleteAuthServer(server) },
+            )
+        }
+        ProviderRow(
+            logo = "O", logoColor = Color(0xFF6B6678),
+            title = stringResource(R.string.account_type_local),
+            onClick = onOfflineLogin,
+        )
+        ProviderRow(
+            logo = "+", logoColor = Color(0xFF45424F),
+            title = stringResource(R.string.account_add_new_server_button),
+            onClick = onAddAuthServer,
+        )
+    }
+}
+
+@Composable
+private fun ProviderRow(
+    logo: String,
+    logoColor: Color,
+    title: String,
+    onClick: () -> Unit,
+    onDelete: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RowShape)
+            .background(RowBg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(26.dp).clip(RowShape).background(logoColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(logo, color = Color.White, fontFamily = ZynzButtonFont, fontSize = 12.sp)
+        }
+        Text(
+            title, color = Color.White, fontFamily = ZynzButtonFont, fontSize = 10.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (onDelete != null) {
+            Icon(
+                painter = painterResource(R.drawable.ic_delete_outlined),
+                contentDescription = stringResource(R.string.generic_delete),
+                tint = Color(0xFFC9B2F2),
+                modifier = Modifier.size(18.dp).clickable(onClick = onDelete),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LimeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        color = Color(0xFF0B2100), fontFamily = ZynzButtonFont, fontSize = 9.sp,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .clip(RowShape)
+            .background(Brush.verticalGradient(listOf(ZynzColors.Lime, ZynzColors.LimeDark)))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
 }

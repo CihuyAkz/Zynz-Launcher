@@ -90,6 +90,11 @@ object LauncherSettings : SettingsRegistry() {
     val launcherTaskMenuExpanded = boolSetting("launcherTaskMenuExpanded", true)
 
     /**
+     * Scroll mulus: mematikan efek fadeEdge (offscreen compositing) pada semua daftar agar scroll tidak lag
+     */
+    val launcherSmoothScroll = boolSetting("launcherSmoothScroll", true)
+
+    /**
      * 启动器背景元素不透明度
      */
     val launcherBackgroundOpacity = intSetting("launcherBackgroundOpacity", 80, 20..100)

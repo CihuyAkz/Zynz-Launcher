@@ -180,9 +180,6 @@ fun ZynzSkinStudioDialog(
     }
 
     val canApply = skinState != ChangeSkin.None
-    val armLabel = stringResource(
-        if (previewArm == ArmModel.Slim) R.string.account_change_skin_arm_slim else R.string.account_change_skin_arm_wide
-    )
 
     AppDialog(
         onDismissRequest = onDismissRequest,
@@ -197,19 +194,11 @@ fun ZynzSkinStudioDialog(
         ) {
             // Header
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        stringResource(R.string.zynz_skin_studio_title),
-                        color = OreColors.Text, fontFamily = ZynzButtonFont, fontSize = 18.sp,
-                    )
-                    Text(
-                        stringResource(
-                            if (tab == TAB_SKINS) R.string.zynz_skin_studio_sub_skins else R.string.zynz_skin_studio_sub_capes
-                        ),
-                        color = OreColors.TextMuted, fontFamily = ZynzFont, fontSize = 9.sp,
-                    )
-                }
-                OreButton(text = "X", onClick = onDismissRequest, modifier = Modifier.width(44.dp))
+                Text(
+                    stringResource(R.string.zynz_skin_studio_title),
+                    color = OreColors.Text, fontFamily = ZynzButtonFont, fontSize = 18.sp,
+                    modifier = Modifier.weight(1f),
+                )
             }
 
             OreTabs(
@@ -226,64 +215,26 @@ fun ZynzSkinStudioDialog(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Kiri: pratinjau 3D
-                Column(
-                    modifier = Modifier.weight(0.4f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                // Kiri: pratinjau 3D saja (geser untuk memutar)
+                OrePanel(
+                    modifier = Modifier.weight(0.45f).fillMaxHeight(),
+                    inset = true,
+                    contentPadding = PaddingValues(0.dp),
                 ) {
-                    OrePanel(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        inset = true,
-                        contentPadding = PaddingValues(0.dp),
-                    ) {
-                        PetModelView(
-                            modifier = Modifier.fillMaxSize(),
-                            skin = previewSkin,
-                            cape = previewCape,
-                            arm = previewArm,
-                            yaw = Math.toRadians(yawDeg.toDouble()).toFloat() + if (tab == TAB_CAPES) Math.PI.toFloat() else 0f,
-                            animation = PetAnimation.Idle,
-                            gazeEnabled = false,
-                        )
-                        OreLabelBadge(
-                            text = if (tab == TAB_SKINS) armLabel else stringResource(R.string.zynz_skin_cape_view),
-                            modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
-                        )
-                        Row(
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            OreButton("<", { yawDeg -= 30f }, Modifier.width(44.dp))
-                            OreButton(">", { yawDeg += 30f }, Modifier.width(44.dp))
-                        }
-                    }
-                    if (tab == TAB_SKINS) {
-                        val staged = skinState as? ChangeSkin.ChangeSkinData
-                        val canToggle = staged != null && staged.data !is ChangeSkin.SkinModel.Rejected
-                        OreButton(
-                            text = stringResource(R.string.zynz_skin_arm_model, armLabel),
-                            enabled = canToggle,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                if (staged != null) {
-                                    val next = if (staged.data.getModelType() == SkinModelType.STEVE) SkinModelType.ALEX else SkinModelType.STEVE
-                                    onSkinStateChange(staged.copy(data = ChangeSkin.SkinModel.Model(next)))
-                                }
-                            },
-                        )
-                    } else {
-                        OreButton(
-                            text = stringResource(R.string.zynz_cape_clear_local),
-                            enabled = hasOverride,
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { setLocalCape(null) },
-                        )
-                    }
+                    PetModelView(
+                        modifier = Modifier.fillMaxSize(),
+                        skin = previewSkin,
+                        cape = previewCape,
+                        arm = previewArm,
+                        yaw = Math.toRadians(yawDeg.toDouble()).toFloat() + if (tab == TAB_CAPES) Math.PI.toFloat() else 0f,
+                        animation = PetAnimation.Idle,
+                        gazeEnabled = false,
+                    )
                 }
 
                 // Kanan
                 Column(
-                    modifier = Modifier.weight(0.6f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(0.55f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (tab == TAB_SKINS) {
@@ -301,6 +252,7 @@ fun ZynzSkinStudioDialog(
                             active = activeCape,
                             hasOverride = hasOverride,
                             onImport = { capePicker.launch(arrayOf("image/png")) },
+                            onClear = { setLocalCape(null) },
                             onSelect = { setLocalCape(it) },
                             onDelete = { file ->
                                 scope.launch {
@@ -341,19 +293,6 @@ fun ZynzSkinStudioDialog(
 }
 
 @Composable
-private fun InfoCard(title: String, subtitle: String, action: @Composable (() -> Unit)? = null) {
-    OrePanel(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, color = OreColors.Text, fontFamily = ZynzButtonFont, fontSize = 11.sp)
-                Text(subtitle, color = OreColors.TextMuted, fontFamily = ZynzFont, fontSize = 8.sp)
-            }
-            action?.invoke()
-        }
-    }
-}
-
-@Composable
 private fun SkinsPane(
     account: Account,
     skinState: ChangeSkin,
@@ -368,29 +307,30 @@ private fun SkinsPane(
         is ChangeSkin.ChangeSkinData -> stringResource(R.string.zynz_skin_staged)
         ChangeSkin.ResetSkin -> stringResource(R.string.zynz_skin_will_reset)
     }
-    val subtitle = when (skinState) {
-        ChangeSkin.None -> stringResource(R.string.zynz_skin_import_hint)
-        else -> stringResource(R.string.zynz_skin_press_apply)
-    }
-    InfoCard(title, subtitle) {
-        OreButton(
-            text = stringResource(if (isImporting) R.string.zynz_skin_importing else R.string.zynz_skin_import_png),
-            style = OreButtonStyle.Primary,
-            enabled = !isImporting,
-            onClick = onImport,
-        )
-    }
+    val subtitle = stringResource(
+        if (skinState == ChangeSkin.None) R.string.zynz_skin_import_hint else R.string.zynz_skin_press_apply
+    )
+    val canReset = account.isLocalAccount() && account.hasSkinFile && skinState != ChangeSkin.ResetSkin
 
-    // Kartu kedua: gaya lengan saat skin baru ditahan, atau status kosong
-    if (skinState is ChangeSkin.ChangeSkinData) {
-        val model = skinState.data.getModelTypeNullable()
-        val locked = skinState.data is ChangeSkin.SkinModel.Rejected
-        OrePanel(modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    stringResource(R.string.account_change_skin_arm_style),
-                    color = OreColors.Text, fontFamily = ZynzButtonFont, fontSize = 11.sp,
+    // Satu panel: status + impor, gaya lengan (jika skin baru ditahan), lalu batal/reset
+    OrePanel(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(title, color = OreColors.Text, fontFamily = ZynzButtonFont, fontSize = 11.sp)
+                    Text(subtitle, color = OreColors.TextMuted, fontFamily = ZynzFont, fontSize = 8.sp)
+                }
+                OreButton(
+                    text = stringResource(if (isImporting) R.string.zynz_skin_importing else R.string.zynz_skin_import_png),
+                    style = OreButtonStyle.Primary,
+                    enabled = !isImporting,
+                    onClick = onImport,
                 )
+            }
+
+            if (skinState is ChangeSkin.ChangeSkinData) {
+                val model = skinState.data.getModelTypeNullable()
+                val locked = skinState.data is ChangeSkin.SkinModel.Rejected
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OreButton(
                         text = stringResource(R.string.account_change_skin_arm_wide),
@@ -408,28 +348,27 @@ private fun SkinsPane(
                     )
                 }
             }
-        }
-    } else {
-        InfoCard(
-            title = stringResource(R.string.zynz_skin_nothing_staged),
-            subtitle = stringResource(R.string.zynz_skin_nothing_staged_hint),
-        )
-    }
 
-    if (skinState != ChangeSkin.None) {
-        OreButton(
-            text = stringResource(R.string.zynz_skin_undo),
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { onSkinStateChange(ChangeSkin.None) },
-        )
-    }
-    // Reset hanya tersedia untuk akun offline yang punya skin lokal (sama seperti dialog asli)
-    if (account.isLocalAccount() && account.hasSkinFile && skinState != ChangeSkin.ResetSkin) {
-        OreButton(
-            text = stringResource(R.string.zynz_skin_reset_default),
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { onSkinStateChange(ChangeSkin.ResetSkin) },
-        )
+            // Reset hanya tersedia untuk akun offline yang punya skin lokal (sama seperti dialog asli)
+            if (skinState != ChangeSkin.None || canReset) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (skinState != ChangeSkin.None) {
+                        OreButton(
+                            text = stringResource(R.string.zynz_skin_undo),
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSkinStateChange(ChangeSkin.None) },
+                        )
+                    }
+                    if (canReset) {
+                        OreButton(
+                            text = stringResource(R.string.zynz_skin_reset_default),
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSkinStateChange(ChangeSkin.ResetSkin) },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -440,30 +379,48 @@ private fun CapesPane(
     active: File?,
     hasOverride: Boolean,
     onImport: () -> Unit,
+    onClear: () -> Unit,
     onSelect: (File) -> Unit,
     onDelete: (File) -> Unit,
 ) {
-    // Kartu status: jubah lokal yang aktif
     val title = when {
         active != null -> LocalCapeStore.displayName(active)
         hasOverride -> stringResource(R.string.zynz_cape_unnamed)
         else -> stringResource(R.string.zynz_cape_no_override)
     }
-    InfoCard(
-        title = title,
-        subtitle = stringResource(R.string.zynz_cape_import_hint),
-    ) {
-        OreButton(
-            text = stringResource(R.string.zynz_skin_import_png),
-            style = OreButtonStyle.Primary,
-            onClick = onImport,
-        )
+    // Satu panel: jubah aktif + impor, dan tombol lepas hanya saat ada override
+    OrePanel(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(title, color = OreColors.Text, fontFamily = ZynzButtonFont, fontSize = 11.sp, maxLines = 1)
+                    Text(
+                        stringResource(R.string.zynz_cape_import_hint),
+                        color = OreColors.TextMuted, fontFamily = ZynzFont, fontSize = 8.sp,
+                    )
+                }
+                OreButton(
+                    text = stringResource(R.string.zynz_skin_import_png),
+                    style = OreButtonStyle.Primary,
+                    onClick = onImport,
+                )
+            }
+            if (hasOverride) {
+                OreButton(
+                    text = stringResource(R.string.zynz_cape_clear_local),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onClear,
+                )
+            }
+        }
     }
 
     if (gallery.isEmpty()) {
-        InfoCard(
-            title = stringResource(R.string.zynz_cape_empty),
-            subtitle = stringResource(R.string.zynz_cape_empty_hint),
+        Text(
+            stringResource(R.string.zynz_cape_empty_hint),
+            color = OreColors.TextMuted, fontFamily = ZynzFont, fontSize = 9.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         )
     } else {
         // Grid 3 kolom (galeri kecil, jadi tidak perlu LazyGrid di dalam scroll)
@@ -485,12 +442,12 @@ private fun CapesPane(
         }
     }
 
-    // Catatan cakupan: apa yang benar-benar terpengaruh
-    InfoCard(
-        title = stringResource(R.string.zynz_cape_local_only),
-        subtitle = stringResource(
+    // Catatan cakupan: satu baris redup, bukan kartu sendiri
+    Text(
+        stringResource(
             if (account.isLocalAccount()) R.string.zynz_cape_scope_offline else R.string.zynz_cape_scope_online
         ),
+        color = OreColors.TextMuted, fontFamily = ZynzFont, fontSize = 8.sp,
     )
 }
 

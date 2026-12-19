@@ -75,6 +75,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.combine
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.clickable
 import com.movtery.zalithlauncher.context.copyLocalFile
 import com.movtery.zalithlauncher.context.getFileName
 import com.movtery.zalithlauncher.contract.extensionToMimeType
@@ -358,8 +366,182 @@ fun <I, O> ImportFileButton(
     )
 }
 
+/**
+ * Dialog alur tugas versi minimalis:
+ *  - hanya menampilkan tugas yang sedang berjalan + penghitung "selesai/total";
+ *  - daftar lengkap bisa dibuka lewat "Details";
+ *  - tombol "Hide" menyembunyikan dialog menjadi chip kecil di atas layar (ketuk untuk membuka lagi).
+ * Mode dengan log (dev) tetap memakai tata letak penuh.
+ */
 @Composable
 fun TitleTaskFlowDialog(
+    title: String,
+    tasks: List<TitledTask>,
+    onCancel: () -> Unit = {},
+    logOutput: TaskLogOutput? = null
+) {
+    if (logOutput != null) {
+        FullTaskFlowDialog(title, tasks, onCancel, logOutput)
+        return
+    }
+
+    var hidden by rememberSaveable { mutableStateOf(false) }
+    var showDetails by rememberSaveable { mutableStateOf(false) }
+    val summary = rememberTaskSummary(tasks)
+
+    if (hidden) {
+        HiddenTaskChip(title = title, summary = summary, onShow = { hidden = false })
+        return
+    }
+
+    AppDialog(
+        //tombol Back menyembunyikan dialog, bukan membatalkan tugas
+        onDismissRequest = { hidden = true },
+        properties = DialogProperties(dismissOnClickOutside = false)
+    ) {
+        Surface(
+            modifier = Modifier.padding(all = 6.dp),
+            shape = MaterialTheme.shapes.large,
+            color = cardColor(false),
+            contentColor = onCardColor(),
+            shadowElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = stringResource(R.string.task_flow_progress_count, summary.done, summary.total),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+
+                summary.active?.let { active ->
+                    InstallingTaskItem(
+                        modifier = Modifier.fillMaxWidth(),
+                        title = active.title,
+                        runningIcon = active.runningIcon,
+                        task = active.task
+                    )
+                }
+
+                if (tasks.size > 1) {
+                    Text(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { showDetails = !showDetails }
+                            .padding(vertical = 2.dp),
+                        text = stringResource(
+                            if (showDetails) R.string.task_flow_hide_details else R.string.task_flow_show_details
+                        ),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    if (showDetails) {
+                        TaskFlowListColumn(
+                            title = "",
+                            tasks = tasks,
+                            modifier = Modifier.heightIn(max = 180.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { hidden = true }) {
+                        Text(stringResource(R.string.task_flow_hide))
+                    }
+                    Button(
+                        modifier = Modifier.weight(1f),
+                        onClick = onCancel
+                    ) {
+                        MarqueeText(text = stringResource(R.string.generic_cancel))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class TaskSummary(val done: Int, val total: Int, val active: TitledTask?)
+
+@Composable
+private fun rememberTaskSummary(tasks: List<TitledTask>): TaskSummary {
+    val flow = remember(tasks, tasks.size) {
+        if (tasks.isEmpty()) flowOf(emptyList<TaskStage>())
+        else combine(tasks.map { it.task.stage }) { it.toList() }
+    }
+    val stages by flow.collectAsStateWithLifecycle(initialValue = tasks.map { it.task.stage.value })
+    return remember(stages, tasks.size) {
+        val running = stages.indexOfFirst { it == TaskStage.RUNNING }
+        val preparing = stages.indexOfFirst { it == TaskStage.PREPARING }
+        val index = if (running >= 0) running else preparing
+        TaskSummary(
+            done = stages.count { it == TaskStage.COMPLETED },
+            total = tasks.size,
+            active = tasks.getOrNull(index)
+        )
+    }
+}
+
+/** Chip kecil di atas layar; tidak memblokir sentuhan di area lain. */
+@Composable
+private fun HiddenTaskChip(title: String, summary: TaskSummary, onShow: () -> Unit) {
+    val noProgress = remember { kotlinx.coroutines.flow.MutableStateFlow(-1f) }
+    val progress by (summary.active?.task?.progress ?: noProgress).collectAsStateWithLifecycle()
+    Popup(
+        alignment = Alignment.TopCenter,
+        properties = PopupProperties(focusable = false, clippingEnabled = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .clip(RoundedCornerShape(50))
+                .clickable(onClick = onShow),
+            shape = RoundedCornerShape(50),
+            color = cardColor(false),
+            contentColor = onCardColor(),
+            shadowElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(220.dp)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        modifier = Modifier.weight(1f),
+                        text = title,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "${summary.done}/${summary.total}",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                if (progress < 0f) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                } else {
+                    LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullTaskFlowDialog(
     title: String,
     tasks: List<TitledTask>,
     onCancel: () -> Unit = {},

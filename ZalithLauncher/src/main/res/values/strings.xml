@@ -3563,4 +3563,15 @@
     <string name="zynztify_delete_playlist_title">Delete playlist?</string>
     <string name="zynztify_delete_playlist_desc">\"%1$s\" will be deleted. The songs stay in your library.</string>
     <string name="zynztify_nothing_playing">Nothing playing</string>
+    <string name="zynztify_overlay_unknown_title">Unknown song</string>
+    <string name="zynztify_overlay_dismiss">Dismiss</string>
+    <string name="zynztify_overlay_hide">Hide music overlay</string>
+    <string name="zynztify_overlay_close">Close</string>
+    <string name="task_flow_hide">Hide</string>
+    <string name="task_flow_show_details">Show details</string>
+    <string name="task_flow_hide_details">Hide details</string>
+    <string name="task_flow_progress_count">%1$d/%2$d</string>
+    <string name="settings_launcher_smooth_scroll_title">Smooth scrolling</string>
+    <string name="settings_launcher_smooth_scroll_summary">Turns off the edge fade effect on lists. Reduces lag while scrolling on weaker devices</string>
+    <string name="zynz_account_more">More actions</string>
 </resources>

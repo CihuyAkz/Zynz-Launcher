@@ -211,6 +211,8 @@ class MainActivity : BaseAppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        //ZynzTify: jembatan kontrol musik untuk proses game (:game)
+        com.movtery.zalithlauncher.zynztify.ZynzTifyBridgeHost.ensureStarted(this)
         //处理外部导入
         val isImporting = handleImportIfNeeded(intent)
 

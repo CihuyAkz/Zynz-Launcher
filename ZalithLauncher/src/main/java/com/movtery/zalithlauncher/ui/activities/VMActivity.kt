@@ -625,6 +625,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
                 }
 
                 NoteWeaverPanel(viewModel = noteWeaverViewModel)
+
+                //ZynzTify: overlay musik ala Spotify + kontrol di dalam game
+                com.movtery.zalithlauncher.ui.components.ZynzTifyGameOverlay(modifier = Modifier.fillMaxSize())
             }
         }
 

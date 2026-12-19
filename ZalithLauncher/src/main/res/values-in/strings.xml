@@ -1902,4 +1902,15 @@
     <string name="zynz_new_fb_ready">%1$s (terbaru) akan diinstal.</string>
     <string name="zynz_new_cancel">BATAL</string>
     <string name="zynz_new_create">BUAT</string>
+    <string name="zynztify_overlay_unknown_title">Lagu tidak dikenal</string>
+    <string name="zynztify_overlay_dismiss">Tutup</string>
+    <string name="zynztify_overlay_hide">Sembunyikan overlay musik</string>
+    <string name="zynztify_overlay_close">Tutup</string>
+    <string name="task_flow_hide">Sembunyikan</string>
+    <string name="task_flow_show_details">Tampilkan detail</string>
+    <string name="task_flow_hide_details">Sembunyikan detail</string>
+    <string name="task_flow_progress_count">%1$d/%2$d</string>
+    <string name="settings_launcher_smooth_scroll_title">Scroll mulus</string>
+    <string name="settings_launcher_smooth_scroll_summary">Mematikan efek memudar di tepi daftar. Mengurangi lag saat scroll di perangkat yang kurang kuat</string>
+    <string name="zynz_account_more">Aksi lainnya</string>
 </resources>

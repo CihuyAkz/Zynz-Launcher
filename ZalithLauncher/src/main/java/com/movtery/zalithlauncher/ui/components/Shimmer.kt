@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -51,9 +51,8 @@ fun Modifier.infiniteShimmer(
         )
     )
 
-    return this.then(
-        Modifier.alpha(animatedAlpha)
-    )
+    //alpha dibaca di fase draw (graphicsLayer): animasi tidak lagi memicu recomposition tiap frame
+    return this.graphicsLayer { alpha = animatedAlpha }
 }
 
 /**
