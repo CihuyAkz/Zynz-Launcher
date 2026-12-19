@@ -16,57 +16,153 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
  */
 
+
 package com.movtery.zalithlauncher.ui.screens.content.zynz
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.coroutine.Task
+import com.movtery.zalithlauncher.coroutine.TaskFlowExecutor
+import com.movtery.zalithlauncher.coroutine.TitledTask
 import com.movtery.zalithlauncher.game.horizon.RustInstaller
-import com.movtery.zalithlauncher.ui.theme.ZynzButtonFont
-import com.movtery.zalithlauncher.ui.theme.ZynzFont
+import com.movtery.zalithlauncher.ui.AndroidStringText
+import com.movtery.zalithlauncher.ui.androidText
+import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
+import com.movtery.zalithlauncher.ui.screens.content.elements.TitleTaskFlowDialog
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.transformWhile
 
-private val Panel = Color(0xF21D1C25)
-private val Line = Color(0x21FFFFFF)
-private val Soft = Color(0xFFAAA6B4)
-private val Dim = Color(0xFF9692A0)
-private val LimeC = Color(0xFFA8DB86)
-private val LimeDark = Color(0xFF4C9137)
-private val TrackC = Color(0xFF272531)
-private val ErrorC = Color(0xFFE88A8A)
+private class RustInstallFailure(message: String) : RuntimeException(message)
 
 /**
- * Dialog pemasangan file game Rust Edition, dijalankan Zynz (bukan layar penyiapan Starling): unduh, runtime Java,
- * ekstrak, siapkan. Berjalan sendiri begitu tampil; [onFinished] dipanggil dengan true bila file game sudah siap
- * (atau sudah siap sejak awal), false bila gagal atau dibatalkan. Menutup dialog lewat CANCEL menghentikan pemasangan;
- * unduhan yang sudah ada dilanjutkan pada percobaan berikutnya.
+ * Pemasangan file game Rust Edition lewat sistem tugas yang sama dengan instalasi game Java
+ * ([TaskFlowExecutor] + [TitleTaskFlowDialog]), sehingga tampilannya sama: judul, penghitung langkah,
+ * tombol Hide dan "Show details".
+ *
+ * [RustInstaller.install] tetap satu pekerjaan utuh (mesin Rust yang mengerjakannya di prosesnya sendiri).
+ * Statusnya diteruskan lewat [status], lalu tiap langkah di bawah menunggu fasenya lewat dan menampilkan
+ * progresnya. Fase yang dilewati mesin (misal runtime Java sudah ada) langsung dianggap selesai.
+ */
+private class RustInstallFlow(
+    private val context: Context,
+    private val scope: CoroutineScope,
+) {
+    val executor = TaskFlowExecutor(scope)
+    private val status = MutableStateFlow(RustInstaller.Status(RustInstaller.Phase.Check))
+    private var installJob: Deferred<Unit>? = null
+    @Volatile private var cancelledByUs = false
+
+    /** Menjalankan pemasang sekali; hasil akhirnya diubah menjadi status terminal agar semua langkah ikut selesai. */
+    private fun ensureStarted() {
+        if (installJob != null) return
+        installJob = scope.async(Dispatchers.Default) {
+            val result = RustInstaller.install(context) { status.value = it }
+            status.value = when (result) {
+                is RustInstaller.Result.Success -> RustInstaller.Status(RustInstaller.Phase.Done)
+                is RustInstaller.Result.Cancelled -> RustInstaller.Status(RustInstaller.Phase.Cancelled)
+                is RustInstaller.Result.Failure -> RustInstaller.Status(
+                    RustInstaller.Phase.Failed,
+                    message = result.message
+                        ?: result.reason?.let { context.getString(it) }
+                        ?: context.getString(R.string.zynz_rust_install_err_generic)
+                )
+            }
+        }
+    }
+
+    fun cancel() {
+        cancelledByUs = true
+        executor.cancel()
+        //membatalkan coroutine pemasang membuat RustInstaller meminta mesin berhenti
+        installJob?.cancel()
+    }
+
+    private fun phaseTask(
+        title: AndroidStringText,
+        phase: RustInstaller.Phase,
+        update: (Task, RustInstaller.Status) -> Unit = { _, _ -> },
+    ): TitledTask = TitledTask(
+        title = title,
+        task = Task.runTask(dispatcher = Dispatchers.Default) { task ->
+            ensureStarted()
+            task.updateProgress(-1f)
+            status.transformWhile { s ->
+                emit(s)
+                s.phase.ordinal <= phase.ordinal
+            }.collect { s ->
+                when (s.phase) {
+                    RustInstaller.Phase.Failed -> throw RustInstallFailure(s.message)
+                    RustInstaller.Phase.Cancelled -> throw CancellationException("Rust install cancelled")
+                    else -> update(task, s)
+                }
+            }
+            task.updateProgress(1f)
+        }
+    )
+
+    /** Progres unduhan: bilah + "14 / 38 MB (39%)". */
+    private fun downloadUpdate(task: Task, s: RustInstaller.Status) {
+        if (s.total > 0) {
+            task.updateProgress((s.done.toDouble() / s.total).toFloat())
+            task.updateMessage(
+                androidText("${s.done / 1_000_000} / ${s.total / 1_000_000} MB  (${s.done * 100 / s.total}%)")
+            )
+        } else {
+            task.updateProgress(-1f)
+        }
+    }
+
+    fun start(onComplete: () -> Unit, onError: (Throwable) -> Unit, onCancel: () -> Unit) {
+        executor.addPhase(
+            TaskFlowExecutor.TaskPhase(
+                tasks = listOf(
+                    phaseTask(androidText(R.string.zynz_rust_install_phase_check), RustInstaller.Phase.Check),
+                    phaseTask(androidText(R.string.zynz_rust_install_phase_download), RustInstaller.Phase.Download, ::downloadUpdate),
+                    phaseTask(androidText(R.string.zynz_rust_install_phase_java), RustInstaller.Phase.Java, ::downloadUpdate),
+                    phaseTask(androidText(R.string.zynz_rust_install_phase_unpack), RustInstaller.Phase.Unpack),
+                    phaseTask(androidText(R.string.zynz_rust_install_phase_prepare), RustInstaller.Phase.Cleanup) { task, s ->
+                        task.updateMessage(
+                            when (s.phase) {
+                                RustInstaller.Phase.Prepare -> s.message.takeIf { it.isNotBlank() }?.let { androidText(it) }
+                                RustInstaller.Phase.Cleanup -> androidText(R.string.zynz_rust_install_phase_cleanup)
+                                else -> null
+                            }
+                        )
+                    },
+                )
+            )
+        )
+        //Setelah dibatalkan dari sisi UI (Cancel, Retry, dialog ditutup) tidak ada callback yang boleh menyusul.
+        executor.executePhasesAsync(
+            onComplete = { if (!cancelledByUs) onComplete() },
+            onError = { if (!cancelledByUs) onError(it) },
+            onCancel = { if (!cancelledByUs) onCancel() },
+        )
+    }
+}
+
+/**
+ * Dialog pemasangan file game Rust Edition. Berjalan sendiri begitu tampil; [onFinished] dipanggil dengan true bila
+ * file game sudah siap (atau sudah siap sejak awal), false bila gagal atau dibatalkan. Menutup dialog lewat Cancel
+ * menghentikan pemasangan; unduhan yang sudah ada dilanjutkan pada percobaan berikutnya.
  */
 @Composable
 fun RustInstallDialog(
@@ -74,159 +170,50 @@ fun RustInstallDialog(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val finished by rememberUpdatedState(onFinished)
-    var status by remember { mutableStateOf(RustInstaller.Status(RustInstaller.Phase.Check)) }
-    var failure by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
+    var failure by remember { mutableStateOf<String?>(null) }
     val failedGeneric = stringResource(R.string.zynz_rust_install_err_generic)
 
-    // Tanpa tombol tutup: batalnya coroutine ini (dialog hilang dari komposisi) meminta mesin berhenti.
-    LaunchedEffect(attempt) {
+    val flow = remember(attempt) { RustInstallFlow(context.applicationContext, scope) }
+
+    LaunchedEffect(flow) {
         failure = null
-        val result = RustInstaller.install(context) { status = it }
-        when (result) {
-            is RustInstaller.Result.Success -> finished(true)
-            is RustInstaller.Result.Cancelled -> finished(false)
-            is RustInstaller.Result.Failure -> {
-                failure = result.message
-                    ?: result.reason?.let { context.getString(it) }
-                    ?: failedGeneric
-            }
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0x99000000))
-            // Menelan sentuhan di belakang dialog.
-            .clickable(enabled = true, indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(5.dp))
-                .background(Panel)
-                .border(BorderStroke(1.dp, Line), RoundedCornerShape(5.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Label(stringResource(R.string.zynz_rust_install_title), LimeC, 13.sp, button = true)
-
-            val err = failure
-            if (err != null) {
-                Label(stringResource(R.string.zynz_rust_install_failed), ErrorC, 10.sp)
-                Label(err, Dim, 9.sp, maxLines = 6)
-                Row2(
-                    left = stringResource(R.string.zynz_rust_install_close) to { finished(false) },
-                    right = stringResource(R.string.zynz_rust_install_retry) to { attempt++ },
-                )
-            } else {
-                val fraction = fractionOf(status)
-                Label(phaseText(status), Soft, 10.sp)
-                ProgressBar(fraction)
-                detailText(status)?.let { Label(it, Dim, 9.sp, maxLines = 2) }
-                Label(stringResource(R.string.zynz_rust_install_note), Dim, 9.sp, maxLines = 3)
-                Row2(
-                    left = stringResource(R.string.generic_cancel) to { finished(false) },
-                    right = null,
-                )
-            }
-        }
-    }
-}
-
-private fun fractionOf(s: RustInstaller.Status): Float? = when (s.phase) {
-    RustInstaller.Phase.Download, RustInstaller.Phase.Java ->
-        if (s.total > 0) (s.done.toDouble() / s.total).toFloat().coerceIn(0f, 1f) else null
-    RustInstaller.Phase.Done -> 1f
-    else -> null
-}
-
-@Composable
-private fun phaseText(s: RustInstaller.Status): String = stringResource(
-    when (s.phase) {
-        RustInstaller.Phase.Check -> R.string.zynz_rust_install_phase_check
-        RustInstaller.Phase.Download -> R.string.zynz_rust_install_phase_download
-        RustInstaller.Phase.Java -> R.string.zynz_rust_install_phase_java
-        RustInstaller.Phase.Unpack -> R.string.zynz_rust_install_phase_unpack
-        RustInstaller.Phase.Prepare -> R.string.zynz_rust_install_phase_prepare
-        RustInstaller.Phase.Cleanup -> R.string.zynz_rust_install_phase_cleanup
-        else -> R.string.zynz_rust_install_phase_check
-    }
-)
-
-private fun detailText(s: RustInstaller.Status): String? = when (s.phase) {
-    RustInstaller.Phase.Download, RustInstaller.Phase.Java ->
-        if (s.total > 0) "${mb(s.done)} / ${mb(s.total)} MB  (${(s.done * 100 / s.total)}%)" else null
-    RustInstaller.Phase.Prepare -> s.message.takeIf { it.isNotBlank() }
-    else -> null
-}
-
-private fun mb(bytes: Long) = bytes / 1_000_000
-
-@Composable
-private fun ProgressBar(fraction: Float?) {
-    val shape = RoundedCornerShape(2.dp)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(shape)
-            .background(TrackC)
-    ) {
-        // Tanpa pecahan yang diketahui (ekstrak, siapkan): bilah penuh yang lebih redup.
-        Box(
-            Modifier
-                .fillMaxWidth(fraction ?: 1f)
-                .height(6.dp)
-                .background(if (fraction == null) LimeDark else LimeC)
+        flow.start(
+            //callback datang dari thread IO; kembalikan ke main sebelum menyentuh UI/meluncurkan game
+            onComplete = { scope.launch { finished(true) } },
+            onError = { th -> scope.launch { failure = th.message ?: failedGeneric } },
+            onCancel = { scope.launch { finished(false) } },
         )
     }
-}
-
-@Composable
-private fun Row2(left: Pair<String, () -> Unit>, right: Pair<String, () -> Unit>?) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        DialogButton(left.first, Soft, left.second, Modifier.weight(1f))
-        if (right != null) DialogButton(right.first, LimeC, right.second, Modifier.weight(1f))
+    //dialog hilang dari komposisi (selesai/ditutup): pastikan mesin dan tugasnya berhenti
+    androidx.compose.runtime.DisposableEffect(flow) {
+        onDispose { flow.cancel() }
     }
-}
 
-@Composable
-private fun DialogButton(text: String, color: Color, onClick: () -> Unit, modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .border(BorderStroke(1.dp, Line), RoundedCornerShape(4.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) { Label(text, color, 10.sp, button = true) }
-}
-
-@Composable
-private fun Label(
-    text: String,
-    color: Color,
-    size: androidx.compose.ui.unit.TextUnit,
-    modifier: Modifier = Modifier,
-    button: Boolean = false,
-    maxLines: Int = 2,
-) {
-    Text(
-        text = text,
-        modifier = modifier,
-        color = color,
-        fontFamily = if (button) ZynzButtonFont else ZynzFont,
-        fontSize = size,
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-    )
+    val err = failure
+    if (err != null) {
+        SimpleAlertDialog(
+            title = stringResource(R.string.zynz_rust_install_failed),
+            text = err,
+            confirmText = stringResource(R.string.zynz_rust_install_retry),
+            dismissText = stringResource(R.string.zynz_rust_install_close),
+            dismissByDialog = false,
+            onConfirm = { attempt++ },
+            onDismiss = { finished(false) },
+        )
+    } else {
+        val tasks by flow.executor.tasksFlow.collectAsStateWithLifecycle()
+        if (tasks.isNotEmpty()) {
+            TitleTaskFlowDialog(
+                title = stringResource(R.string.zynz_rust_install_title),
+                tasks = tasks,
+                onCancel = {
+                    flow.cancel()
+                    finished(false)
+                },
+            )
+        }
+    }
 }
