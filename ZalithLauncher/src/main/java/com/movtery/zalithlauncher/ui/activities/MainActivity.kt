@@ -73,6 +73,7 @@ import com.movtery.zalithlauncher.ui.guide.NextTipLabel
 import com.movtery.zalithlauncher.ui.guide.rememberAppGuides
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.Background
 import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchGameOperation
 import com.movtery.zalithlauncher.ui.screens.content.elements.TitleTaskFlowDialog
@@ -218,7 +219,8 @@ class MainActivity : BaseAppCompatActivity() {
 
     /**
      * Zynz: layar yang diminta menu hamburger di dalam game Rust (ZynzGameOverlay.EXTRA_OPEN_SCREEN):
-     * home, zynztify, versions, accounts, multiplayer, download, settings. Null bila tidak ada.
+     * home, zynztify, versions, accounts, multiplayer, download[_mods|_modpacks|_resourcepacks|_shaders|_saves|_id|_favorites],
+     * settings[_renderer|_game|_control|_gamepad|_launcher|_java|_control_manager|_about]. Null bila tidak ada.
      */
     private var pendingScreen by mutableStateOf<String?>(null)
 
@@ -348,6 +350,14 @@ class MainActivity : BaseAppCompatActivity() {
                     val target = openScreen ?: return@LaunchedEffect
                     val main = screenBackStackModel.mainScreen
                     val away = screenBackStackModel.clearBeforeNavKeys
+                    fun openSettings(tab: TitledNavKey) {
+                        screenBackStackModel.settingsScreen.clearWith(tab)
+                        main.removeAndNavigateTo(
+                            removes = away,
+                            screenKey = screenBackStackModel.settingsScreen,
+                            useClassEquality = true
+                        )
+                    }
                     when (target) {
                         "home" -> main.clearWith(NormalNavKey.LauncherMain)
                         "zynztify" -> main.removeAndNavigateTo(away, NormalNavKey.ZynzTify)
@@ -355,7 +365,22 @@ class MainActivity : BaseAppCompatActivity() {
                         "accounts" -> main.removeAndNavigateTo(away, NormalNavKey.AccountManager())
                         "multiplayer" -> main.removeAndNavigateTo(away, NormalNavKey.Multiplayer)
                         "download" -> screenBackStackModel.navigateToDownload()
+                        "download_mods" -> screenBackStackModel.navigateToDownload(NormalNavKey.SearchMod)
+                        "download_modpacks" -> screenBackStackModel.navigateToDownload(NormalNavKey.SearchModPack)
+                        "download_resourcepacks" -> screenBackStackModel.navigateToDownload(NormalNavKey.SearchResourcePack)
+                        "download_shaders" -> screenBackStackModel.navigateToDownload(NormalNavKey.SearchShaders)
+                        "download_saves" -> screenBackStackModel.navigateToDownload(NormalNavKey.SearchSaves)
+                        "download_id" -> screenBackStackModel.navigateToDownload(NormalNavKey.SearchId)
+                        "download_favorites" -> screenBackStackModel.navigateToDownload(NormalNavKey.Favorites)
                         "settings" -> main.removeAndNavigateTo(away, screenBackStackModel.settingsScreen)
+                        "settings_renderer" -> openSettings(NormalNavKey.Settings.Renderer)
+                        "settings_game" -> openSettings(NormalNavKey.Settings.Game)
+                        "settings_control" -> openSettings(NormalNavKey.Settings.Control)
+                        "settings_gamepad" -> openSettings(NormalNavKey.Settings.Gamepad)
+                        "settings_launcher" -> openSettings(NormalNavKey.Settings.Launcher)
+                        "settings_java" -> openSettings(NormalNavKey.Settings.JavaManager)
+                        "settings_control_manager" -> openSettings(NormalNavKey.Settings.ControlManager)
+                        "settings_about" -> openSettings(NormalNavKey.Settings.AboutInfo)
                     }
                     pendingScreen = null
                 }

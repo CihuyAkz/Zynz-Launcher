@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
@@ -46,6 +47,8 @@ final class ZynzGameOverlay {
     private final List<PopupWindow> popups = new ArrayList<>();
     private PopupWindow menu;
     private boolean shown;
+    /** The real Zynz control layer (RustControlHost, Zynz module), by reflection; null when not used. */
+    private Object realControls;
 
     // The controller as the game reads it.
     private int buttons;
@@ -63,6 +66,9 @@ final class ZynzGameOverlay {
         try {
             shown = true;
             ZynzPad.overlay(true);
+            if (showRealControls()) {
+                return;
+            }
             DisplayMetrics m = activity.getResources().getDisplayMetrics();
             int screenW = Math.round(m.widthPixels / dp), screenH = Math.round(m.heightPixels / dp);
 
@@ -91,7 +97,43 @@ final class ZynzGameOverlay {
         }
     }
 
+    /**
+     * The Zynz launcher's own control layer (the layout the player picked in Zynz) over the game. Called
+     * by reflection: this file is also built without the Zynz module. False when it is not there or the
+     * player has no valid control layout; then the plain controls below are used.
+     */
+    private boolean showRealControls() {
+        try {
+            Class<?> host = Class.forName("com.movtery.zalithlauncher.game.horizon.RustControlHost");
+            Object controls = host.getConstructor(Activity.class, Runnable.class)
+                    .newInstance(activity, new Runnable() {
+                        @Override public void run() {
+                            toggleMenu();
+                        }
+                    });
+            if (!Boolean.TRUE.equals(host.getMethod("show").invoke(controls))) {
+                return false;
+            }
+            realControls = controls;
+            // A layout without a "menu" button still needs a way to the navigation: a small hamburger.
+            if (!Boolean.TRUE.equals(host.getMethod("hasMenuButton").invoke(controls))) {
+                open(new Pad(activity, "\u2630", -1, 0), 48, 40, Gravity.TOP | Gravity.END, 16, 12);
+            }
+            return true;
+        } catch (Throwable t) {
+            realControls = null;
+            return false;
+        }
+    }
+
     void hide() {
+        if (realControls != null) {
+            try {
+                realControls.getClass().getMethod("hide").invoke(realControls);
+            } catch (Throwable ignored) {
+            }
+            realControls = null;
+        }
         if (shown) {
             buttons = 0;
             lx = ly = rx = ry = lt = rt = 0;
@@ -143,12 +185,27 @@ final class ZynzGameOverlay {
         column.setBackgroundColor(0xE61B1B24);
         int pad = px(12);
         column.setPadding(pad, pad, pad, pad);
+        // Every navigation entry of the Zynz launcher: {label, screen} or {section header, null}.
         String[][] items = {
+                {"UTAMA", null},
                 {"Beranda Zynz", "home"}, {"ZynzTify", "zynztify"}, {"Versi", "versions"},
-                {"Akun", "accounts"}, {"Multiplayer", "multiplayer"}, {"Unduh", "download"},
-                {"Pengaturan", "settings"},
+                {"Akun", "accounts"}, {"Multiplayer", "multiplayer"},
+                {"UNDUH", null},
+                {"Game", "download"}, {"Mod", "download_mods"}, {"Modpack", "download_modpacks"},
+                {"Resource Pack", "download_resourcepacks"}, {"Shader", "download_shaders"},
+                {"Dunia", "download_saves"}, {"Cari berdasarkan ID", "download_id"},
+                {"Favorit", "download_favorites"},
+                {"PENGATURAN", null},
+                {"Renderer", "settings_renderer"}, {"Game", "settings_game"},
+                {"Kontrol", "settings_control"}, {"Gamepad", "settings_gamepad"},
+                {"Launcher", "settings_launcher"}, {"Java", "settings_java"},
+                {"Manajer Kontrol", "settings_control_manager"}, {"Tentang", "settings_about"},
         };
         for (final String[] item : items) {
+            if (item[1] == null) {
+                column.addView(header(item[0]));
+                continue;
+            }
             column.addView(entry(item[0], new Runnable() {
                 @Override public void run() {
                     closeMenu();
@@ -162,10 +219,24 @@ final class ZynzGameOverlay {
                 confirmLeave();
             }
         }));
-        menu = new PopupWindow(column, px(220), LinearLayout.LayoutParams.WRAP_CONTENT, false);
+        // The list is long: it scrolls inside the screen's height.
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(column);
+        int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+        menu = new PopupWindow(scroll, px(220), screenH - px(76), false);
         menu.setClippingEnabled(false);
         menu.showAtLocation(activity.getWindow().getDecorView(), Gravity.TOP | Gravity.END,
                 px(16), px(60));
+    }
+
+    private TextView header(String label) {
+        TextView t = new TextView(activity);
+        t.setText(label);
+        t.setTextColor(ACCENT);
+        t.setTextSize(11);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(px(8), px(14), px(8), px(4));
+        return t;
     }
 
     private TextView entry(String label, final Runnable action) {

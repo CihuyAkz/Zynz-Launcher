@@ -158,3 +158,11 @@ hukum: minta pendapat ahli, atau tanyakan langsung ke proyek Sunrise, sebelum me
 Sunrise ([sunrise-org](https://github.com/sunrise-org/sunrise)), Starling (JuanLuci dan Vasysik, [starling-client](https://github.com/starling-client/starling)),
 Horizon (MIT; Ludovic Marie dan kontributor), dan AmberLauncher (ItsVynzzzz) sebagai referensi pola integrasi. Lisensi sumber ikut di APK
 (`assets/licenses/rust-engine/`).
+
+## Kontrol dan navigasi Zynz di dalam game Rust
+
+Di build Zynz (`ZYNZ_EMBEDDED`) tombol kontrol sentuh Starling, Starling Control Hub, editor layout kontrol, dan tombol "Launcher" Starling tidak dipakai lagi.
+
+- Kontrol: `game/horizon/RustControlHost.kt` memasang `ControlBoxLayout` Zynz (modul `LayerController`) dengan berkas layout kontrol yang dipilih pemain di Zynz, lengkap dengan gaya, joystick, lapisan, dan transparansi dari pengaturan Zynz. Event tombol GLFW diterjemahkan ke `ZynzPad` (WASD = stik kiri, Spasi = A, Shift = B, E = Y, Esc = Start, klik kiri/kanan = trigger, 1-9 = LB/RB sebanyak selisih slot). Geseran di luar tombol memutar kamera lewat stik kanan. Bila pemain belum punya layout kontrol yang valid, `ZynzGameOverlay.java` memakai kontrol gambar sendiri sebagai cadangan.
+- Navigasi: tombol menu pada layout (event `launcher.event.switch_menu`) membuka daftar navigasi Zynz (Utama, Unduh, Pengaturan) yang membuka layar launcher lewat `EXTRA_OPEN_SCREEN` (`MainActivity.kt`). Layout tanpa tombol menu mendapat tombol hamburger kecil.
+- Belum diuji di perangkat. Terjemahan ke controller adalah pendekatan: tombol keyboard yang tidak punya padanan di controller game (mis. F5, T) tidak berefek.

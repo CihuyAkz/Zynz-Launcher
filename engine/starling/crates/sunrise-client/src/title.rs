@@ -2536,7 +2536,14 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 self.mode = Mode::Account(account::Screen::default());
                 Action::None
             }
-            (Mode::Main, Some(81)) => Action::Launcher,
+            (Mode::Main, Some(81)) => {
+                // Zynz Launcher: navigation lives in the Zynz overlay, not in Starling's own button.
+                if option_env!("ZYNZ_EMBEDDED").is_some() {
+                    Action::None
+                } else {
+                    Action::Launcher
+                }
+            }
             (Mode::Account(screen), Some(id)) => {
                 if screen.click(id, h) {
                     self.mode = Mode::Main;

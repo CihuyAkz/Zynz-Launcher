@@ -1173,6 +1173,9 @@ const HUB_LINE_END: f32 = 292.0;
 /// On a hub too narrow for it beside the line under the title, the line goes; on one too narrow
 /// for it beside the title, there is none (the title screen keeps its Launcher).
 fn hub_launcher_button(dx: f32, dy: f32, dw: f32) -> Option<[f32; 4]> {
+    if option_env!("ZYNZ_EMBEDDED").is_some() {
+        return None;
+    }
     let r = [dx + dw - 272.0, dy + 10.0, 76.0, 28.0];
     (r[0] >= dx + HUB_TITLE_END).then_some(r)
 }
@@ -1869,7 +1872,7 @@ impl TouchUi {
     ) -> Option<InGameMenuAction> {
         use crate::android_controls::ControlStyle;
         self.goy_mode = settings.control_style == ControlStyle::GoyControl;
-        if !settings.show_control_hub {
+        if !settings.show_control_hub || crate::android_controls::zynz_overlay() {
             self.floating_menu = false;
             self.floating_drag = None;
             return None;
@@ -2853,7 +2856,7 @@ impl TouchUi {
     ) {
         use crate::android_control_theme::{Face, Icon, Ui, color};
         use crate::android_controls::ControlStyle;
-        if !settings.show_control_hub {
+        if !settings.show_control_hub || crate::android_controls::zynz_overlay() {
             return;
         }
         let hud_scale = crate::android_controls::current_hud_opacity_scale();

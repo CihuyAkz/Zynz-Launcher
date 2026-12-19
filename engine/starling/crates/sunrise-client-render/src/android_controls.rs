@@ -20,7 +20,9 @@ pub fn set_zynz_overlay(on: bool) {
 }
 
 pub fn zynz_overlay() -> bool {
-    ZYNZ_OVERLAY.load(Ordering::Relaxed)
+    // Zynz Launcher: in the Zynz build the engine's own touch controls (buttons, Control Hub, layout
+    // editor) are gone for good; only the Zynz overlay (ZynzGameOverlay.java) is used.
+    option_env!("ZYNZ_EMBEDDED").is_some() || ZYNZ_OVERLAY.load(Ordering::Relaxed)
 }
 
 static LAST_HUD_OPACITY_BITS: AtomicU32 = AtomicU32::new(0x3f80_0000);
@@ -317,7 +319,7 @@ impl TouchControls {
     }
 
     pub fn update_visibility(&mut self, touch_active: bool, dt: f32) {
-        let target = if self.editor.is_some() || (touch_active && !zynz_overlay()) {
+        let target = if !zynz_overlay() && (self.editor.is_some() || touch_active) {
             1.0
         } else {
             0.0
