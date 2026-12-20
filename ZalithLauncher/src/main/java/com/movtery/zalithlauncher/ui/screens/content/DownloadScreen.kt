@@ -35,6 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedDirection
+import com.movtery.zalithlauncher.ui.components.LocalMarqueeEnabled
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.fadeEdge
@@ -134,27 +136,30 @@ fun DownloadScreen(
         FavoriteProjectsRepository.ensureLoaded()
     }
 
-    BaseScreen(
-        screenKey = key,
-        currentKey = backScreenViewModel.mainScreen.currentKey,
-        useClassEquality = true
-    ) { isVisible: Boolean ->
-        Row(modifier = Modifier.fillMaxSize()) {
-            TabMenu(
-                modifier = Modifier.fillMaxHeight(),
-                isVisible = isVisible,
-                backStack = key.backStack,
-                backScreenViewModel = backScreenViewModel,
-            )
+    //Marquee berjalan terus dan tiap kartu katalog punya beberapa: scroll daftar jadi berat, jadi di layar Unduh dimatikan
+    CompositionLocalProvider(LocalMarqueeEnabled provides false) {
+        BaseScreen(
+            screenKey = key,
+            currentKey = backScreenViewModel.mainScreen.currentKey,
+            useClassEquality = true
+        ) { isVisible: Boolean ->
+            Row(modifier = Modifier.fillMaxSize()) {
+                TabMenu(
+                    modifier = Modifier.fillMaxHeight(),
+                    isVisible = isVisible,
+                    backStack = key.backStack,
+                    backScreenViewModel = backScreenViewModel,
+                )
 
-            NavigationUI(
-                key = key,
-                backScreenViewModel = backScreenViewModel,
-                eventViewModel = eventViewModel,
-                modpackImportViewModel = modpackImportViewModel,
-                submitError = submitError,
-                modifier = Modifier.fillMaxHeight()
-            )
+                NavigationUI(
+                    key = key,
+                    backScreenViewModel = backScreenViewModel,
+                    eventViewModel = eventViewModel,
+                    modpackImportViewModel = modpackImportViewModel,
+                    submitError = submitError,
+                    modifier = Modifier.fillMaxHeight()
+                )
+            }
         }
     }
 }

@@ -44,6 +44,7 @@ import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -72,6 +73,7 @@ import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.DualMenuSubscreen
 import com.movtery.zalithlauncher.ui.components.IntInputField
+import com.movtery.zalithlauncher.ui.components.LocalMarqueeEnabled
 import com.movtery.zalithlauncher.ui.components.MenuListLayout
 import com.movtery.zalithlauncher.ui.components.MenuSliderLayout
 import com.movtery.zalithlauncher.ui.components.MenuState
@@ -124,91 +126,94 @@ fun GameMenuSubscreen(
     onEditLayout: () -> Unit,
     onShowToast: (AndroidStringText, Int) -> Unit
 ) {
-    DualMenuSubscreen(
-        state = state,
-        closeScreen = closeScreen,
-        leftMenuContent = {
-            val pagerState = rememberPagerState(pageCount = { controlTabs.size })
+    //Marquee berjalan terus dan membuat menu/scroll berat saat game berjalan: di sini dimatikan
+    CompositionLocalProvider(LocalMarqueeEnabled provides false) {
+        DualMenuSubscreen(
+            state = state,
+            closeScreen = closeScreen,
+            leftMenuContent = {
+                val pagerState = rememberPagerState(pageCount = { controlTabs.size })
 
-            LaunchedEffect(controlMenuTabIndex) {
-                pagerState.animateScrollToPage(controlMenuTabIndex)
-            }
-
-            Column {
-                //顶贴标签栏
-                SecondaryScrollableTabRow(
-                    selectedTabIndex = controlMenuTabIndex,
-                    edgePadding = 0.dp,
-                    minTabWidth = 58.dp,
-                    containerColor = cardTitleColor(),
-                ) {
-                    controlTabs.forEachIndexed { index, iconTab ->
-                        Tab(
-                            selected = index == controlMenuTabIndex,
-                            onClick = {
-                                onControlMenuTabChange(index)
-                            },
-                            icon = {
-                                Icon(
-                                    modifier = Modifier.size(iconTab.iconSize),
-                                    painter = painterResource(iconTab.iconRes),
-                                    contentDescription = null
-                                )
-                            }
-                        )
-                    }
+                LaunchedEffect(controlMenuTabIndex) {
+                    pagerState.animateScrollToPage(controlMenuTabIndex)
                 }
 
-                HorizontalPager(
-                    state = pagerState,
-                    userScrollEnabled = false,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                ) { page ->
-                    when (page) {
-                        0 -> {
-                            ControlOverview(
-                                modifier = Modifier.fillMaxSize(),
-                                closeScreen = closeScreen,
-                                onInputMethod = onInputMethod,
-                                onSendKeycode = onSendKeycode,
-                                onReplacementControl = onReplacementControl,
-                                onEditLayout = onEditLayout
+                Column {
+                    //顶贴标签栏
+                    SecondaryScrollableTabRow(
+                        selectedTabIndex = controlMenuTabIndex,
+                        edgePadding = 0.dp,
+                        minTabWidth = 58.dp,
+                        containerColor = cardTitleColor(),
+                    ) {
+                        controlTabs.forEachIndexed { index, iconTab ->
+                            Tab(
+                                selected = index == controlMenuTabIndex,
+                                onClick = {
+                                    onControlMenuTabChange(index)
+                                },
+                                icon = {
+                                    Icon(
+                                        modifier = Modifier.size(iconTab.iconSize),
+                                        painter = painterResource(iconTab.iconRes),
+                                        contentDescription = null
+                                    )
+                                }
                             )
                         }
-                        1 -> ControlMouse(modifier = Modifier.fillMaxSize())
-                        2 -> ControlGamepad(
-                            modifier = Modifier.fillMaxSize(),
-                            gamepadViewModel = gamepadViewModel
-                        )
-                        3 -> ControlGesture(modifier = Modifier.fillMaxSize())
-                        4 -> ControlGyroscope(modifier = Modifier.fillMaxSize())
+                    }
+
+                    HorizontalPager(
+                        state = pagerState,
+                        userScrollEnabled = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                    ) { page ->
+                        when (page) {
+                            0 -> {
+                                ControlOverview(
+                                    modifier = Modifier.fillMaxSize(),
+                                    closeScreen = closeScreen,
+                                    onInputMethod = onInputMethod,
+                                    onSendKeycode = onSendKeycode,
+                                    onReplacementControl = onReplacementControl,
+                                    onEditLayout = onEditLayout
+                                )
+                            }
+                            1 -> ControlMouse(modifier = Modifier.fillMaxSize())
+                            2 -> ControlGamepad(
+                                modifier = Modifier.fillMaxSize(),
+                                gamepadViewModel = gamepadViewModel
+                            )
+                            3 -> ControlGesture(modifier = Modifier.fillMaxSize())
+                            4 -> ControlGyroscope(modifier = Modifier.fillMaxSize())
+                        }
                     }
                 }
+            },
+            rightMenuTitle = {
+                Text(
+                    modifier = Modifier.padding(all = 8.dp),
+                    text = stringResource(R.string.game_menu_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            },
+            rightMenuContent = {
+                GameActionContent(
+                    modifier = Modifier.weight(1f),
+                    onForceClose = onForceClose,
+                    onSwitchLog = onSwitchLog,
+                    onOpenNoteWeaver = onOpenNoteWeaver,
+                    onOpenZynzTify = onOpenZynzTify,
+                    enableTerracotta = enableTerracotta,
+                    onOpenTerracottaMenu = onOpenTerracottaMenu,
+                    onRefreshWindowSize = onRefreshWindowSize,
+                    onShowToast = onShowToast
+                )
             }
-        },
-        rightMenuTitle = {
-            Text(
-                modifier = Modifier.padding(all = 8.dp),
-                text = stringResource(R.string.game_menu_title),
-                style = MaterialTheme.typography.titleMedium
-            )
-        },
-        rightMenuContent = {
-            GameActionContent(
-                modifier = Modifier.weight(1f),
-                onForceClose = onForceClose,
-                onSwitchLog = onSwitchLog,
-                onOpenNoteWeaver = onOpenNoteWeaver,
-                onOpenZynzTify = onOpenZynzTify,
-                enableTerracotta = enableTerracotta,
-                onOpenTerracottaMenu = onOpenTerracottaMenu,
-                onRefreshWindowSize = onRefreshWindowSize,
-                onShowToast = onShowToast
-            )
-        }
-    )
+        )
+    }
 }
 
 @Composable

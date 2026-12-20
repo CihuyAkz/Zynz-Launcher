@@ -22,6 +22,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,9 +44,11 @@ import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -57,6 +60,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+
+/**
+ * Apakah teks yang meluber boleh berjalan (marquee). Marquee berjalan tanpa henti dan tiap label yang
+ * meluber menggambar lapisan offscreen di setiap frame; di dalam game (GPU sudah dipakai penuh) itu
+ * membuat menu dan scroll berat, jadi layar game mematikannya (teks dipotong dengan elipsis).
+ */
+val LocalMarqueeEnabled = staticCompositionLocalOf { true }
 
 /** 滚动速度 */
 private val MarqueeVelocity = 30.dp
@@ -118,7 +128,7 @@ private class MarqueeModifierNode(
     var velocity: Dp,
     var repeatDelayMillis: Int,
     fadingEdges: Boolean
-) : Modifier.Node(), LayoutModifierNode, DrawModifierNode {
+) : Modifier.Node(), LayoutModifierNode, DrawModifierNode, CompositionLocalConsumerModifierNode {
     var fadingEdges by mutableStateOf(fadingEdges)
 
     private var contentWidth by mutableIntStateOf(0)
@@ -195,6 +205,15 @@ private class MarqueeModifierNode(
         measurable: Measurable,
         constraints: Constraints
     ): MeasureResult {
+        //Marquee dimatikan (daftar panjang / menu di dalam game): ukur biasa, tanpa animasi dan lapisan offscreen
+        if (!currentValueOf(LocalMarqueeEnabled)) {
+            val plain = measurable.measure(constraints)
+            contentWidth = plain.width
+            containerWidth = plain.width
+            return layout(plain.width, plain.height) {
+                plain.placeRelative(0, 0)
+            }
+        }
         val placeable = measurable.measure(constraints.copy(maxWidth = Constraints.Infinity))
         contentWidth = placeable.width
         this@MarqueeModifierNode.density = this@measure.density

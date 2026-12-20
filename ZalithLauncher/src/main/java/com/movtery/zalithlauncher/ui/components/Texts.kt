@@ -72,8 +72,9 @@ fun MarqueeText(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) {
+    val marqueeEnabled = LocalMarqueeEnabled.current
     Text(
-        modifier = modifier.marquee(),
+        modifier = if (marqueeEnabled) modifier.marquee() else modifier,
         text = text,
         color = color,
         autoSize = autoSize,
@@ -85,7 +86,7 @@ fun MarqueeText(
         textDecoration = textDecoration,
         textAlign = textAlign,
         lineHeight = lineHeight,
-        overflow = overflow,
+        overflow = if (marqueeEnabled) overflow else TextOverflow.Ellipsis,
         softWrap = false,
         maxLines = 1,
         onTextLayout = onTextLayout,
