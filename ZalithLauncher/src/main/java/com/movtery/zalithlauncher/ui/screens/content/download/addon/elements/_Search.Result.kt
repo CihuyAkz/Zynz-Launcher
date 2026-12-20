@@ -64,7 +64,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -516,6 +515,8 @@ fun ResultProjectLayout(
                     classes = classes,
                 )
 
+                // Teks redup lewat warna beralpha, bukan Modifier.alpha (yang membuat layer offscreen per kartu saat scroll)
+                val dim = LocalContentColor.current.copy(alpha = 0.7f)
                 Row(
                     modifier = Modifier
                         .weight(1f)
@@ -527,9 +528,7 @@ fun ResultProjectLayout(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Row(
-                            modifier = Modifier
-                                .alpha(0.7f)
-                                .fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             // 作者
@@ -542,10 +541,12 @@ fun ResultProjectLayout(
                                     Icon(
                                         modifier = Modifier.size(14.dp),
                                         painter = painterResource(R.drawable.ic_person_filled),
-                                        contentDescription = null
+                                        contentDescription = null,
+                                        tint = dim
                                     )
                                     MarqueeText(
                                         text = it.joinToString(", "),
+                                        color = dim,
                                         style = MaterialTheme.typography.labelSmall,
                                     )
                                 }
@@ -559,10 +560,12 @@ fun ResultProjectLayout(
                                 Icon(
                                     modifier = Modifier.size(14.dp),
                                     painter = painterResource(R.drawable.ic_download_2_filled),
-                                    contentDescription = null
+                                    contentDescription = null,
+                                    tint = dim
                                 )
                                 Text(
                                     text = formatNumberByLocale(context, downloads),
+                                    color = dim,
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -576,10 +579,12 @@ fun ResultProjectLayout(
                                     Icon(
                                         modifier = Modifier.size(14.dp),
                                         painter = painterResource(R.drawable.ic_star_filled),
-                                        contentDescription = null
+                                        contentDescription = null,
+                                        tint = dim
                                     )
                                     Text(
                                         text = formatNumberByLocale(context, it),
+                                        color = dim,
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                 }
@@ -603,14 +608,14 @@ fun ResultProjectLayout(
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .marquee()
-                                    .alpha(0.7f),
+                                    .marquee(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 modloaders?.let {
                                     it.forEach { modloader ->
                                         Text(
                                             text = modloader.getDisplayName(),
+                                            color = dim,
                                             style = MaterialTheme.typography.labelSmall
                                         )
                                     }
@@ -619,6 +624,7 @@ fun ResultProjectLayout(
                                     it.forEach { category ->
                                         Text(
                                             text = stringResource(category.getDisplayName()),
+                                            color = dim,
                                             style = MaterialTheme.typography.labelSmall
                                         )
                                     }

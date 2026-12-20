@@ -192,27 +192,25 @@ private fun BasicIdentifier(
     shape: Shape = MaterialTheme.shapes.large,
     textStyle: TextStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
 ) {
-    Surface(
-        modifier = modifier,
-        color = color,
-        contentColor = contentColor,
-        shape = shape
+    // Tanpa Surface (lebih ringan di daftar panjang): latar berbentuk + Row, warna isi diteruskan langsung
+    Row(
+        modifier = modifier
+            .background(color, shape)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                modifier = Modifier.size(iconSize),
-                painter = painter,
-                contentDescription = text
-            )
-            Text(
-                text = text,
-                style = textStyle
-            )
-        }
+        Icon(
+            modifier = Modifier.size(iconSize),
+            painter = painter,
+            contentDescription = text,
+            tint = contentColor
+        )
+        Text(
+            text = text,
+            color = contentColor,
+            style = textStyle
+        )
     }
 }
 
