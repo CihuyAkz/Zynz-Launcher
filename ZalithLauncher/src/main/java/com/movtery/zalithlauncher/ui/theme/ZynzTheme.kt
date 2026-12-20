@@ -47,9 +47,9 @@ object ZynzColors {
     val Gold = Color(0xFFE5CB92)        // badge audit
 }
 
-/** Monocraft untuk teks isi, Minecraft Fifty untuk tombol dan judul. */
+/** Monocraft untuk teks isi, Minecraft Ten untuk tombol dan judul. */
 val ZynzFont = FontFamily(Font(R.font.monocraft, FontWeight.Normal))
-val ZynzButtonFont = FontFamily(Font(R.font.minecraft_fifty, FontWeight.Normal))
+val ZynzButtonFont = FontFamily(Font(R.font.minecraft_ten, FontWeight.Normal))
 
 private val base = Typography()
 

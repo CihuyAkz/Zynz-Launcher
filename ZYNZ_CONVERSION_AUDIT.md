@@ -198,8 +198,9 @@ File:
   `ZynzSidebar`, `ZynzSidebarState` (ciut/lebar disimpan di MMKV `zynzSidebarCollapsed`), `zynzSidebarVisible()` (lebar layar >= 560dp).
 - `ui/screens/main/MainScreen.kt`: saat tema ZYNZ dan layar lebar, sidebar dipasang di SEMUA layar utama (bukan hanya Home);
   menu aktif ditentukan dari `mainScreenKey`. `ZynzBackBar` tetap ada di layar non-Home.
-- `ui/screens/content/zynz/ZynzHomeScreen.kt`: dengan sidebar, pil nav atas dan gear disembunyikan, logo + sambutan ke tengah atas,
-  pemain ke tengah dengan cahaya lime di lantai. Layar sempit (< 560dp) memakai layout lama.
+- `ui/screens/content/zynz/ZynzHomeScreen.kt`: dengan sidebar, hanya pil nav atas yang disembunyikan. Logo, judul, versi, sambutan, gear,
+  akun, pemain, dan panel peluncuran tetap di tempat aslinya, logo/sambutan/pemain digeser sedikit ke kanan agar tidak menempel sidebar.
+  Layar sempit (< 560dp) memakai layout lama.
 - `res/values/strings.xml`, `res/values-in/strings.xml`: 5 string baru.
 
 Catatan jujur:
@@ -208,3 +209,7 @@ Catatan jujur:
 - Menu SKINS membuka layar Account (tempat Skins & Capes Studio), karena Zynz tidak punya layar skin terpisah seperti Cubiq.
 - Tinggi panel peluncuran dan posisi stage pemain perkiraan; cek visual di perangkat landscape sempit.
 - Tidak ada suara klik (Cubiq punya `MinecraftSoundHelper`, Zynz tidak).
+
+## v16: Font judul/tombol diganti
+`minecraft_fifty.otf` diganti `minecraft_ten.ttf` (Minecraft Ten, NubeFonts). `ZynzButtonFont` memakai `R.font.minecraft_ten`.
+Catatan lisensi: info.txt bawaan font menyebut font ini berlisensi berbayar (payhip.com/b/uyJRa). Pastikan lisensinya dimiliki sebelum APK dibagikan.

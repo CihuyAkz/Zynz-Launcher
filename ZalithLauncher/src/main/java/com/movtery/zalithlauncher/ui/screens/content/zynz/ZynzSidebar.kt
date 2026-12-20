@@ -100,7 +100,7 @@ private val MutedIcon = Color(0xFFC5C1CE)
 
 /**
  * Sidebar kiri bergaya Cubiq (profil di atas, deretan 7 menu yang selalu muat tanpa scroll,
- * tombol ciut/lebar di bawah), tetapi dengan identitas Zynz: aksen lime, font Monocraft/Minecraft Fifty,
+ * tombol ciut/lebar di bawah), tetapi dengan identitas Zynz: aksen lime, font Monocraft/Minecraft Ten,
  * sudut kecil, label huruf besar, dan garis lime di sisi kiri menu aktif.
  *
  * Tanpa logika sendiri: semua navigasi lewat [onNavigate].

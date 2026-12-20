@@ -1040,7 +1040,7 @@ private fun ZynzPillButton(text: String, onClick: () -> Unit, enabled: Boolean =
     }
 }
 
-/** Teks Zynz: Monocraft untuk isi, Minecraft Fifty (`button = true`) untuk judul dan tombol. */
+/** Teks Zynz: Monocraft untuk isi, Minecraft Ten (`button = true`) untuk judul dan tombol. */
 @Composable
 private fun ZText(
     text: String,
