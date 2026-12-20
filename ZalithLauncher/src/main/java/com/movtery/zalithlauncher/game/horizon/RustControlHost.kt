@@ -18,21 +18,28 @@
 package com.movtery.zalithlauncher.game.horizon
 
 import android.app.Activity
+import android.content.Intent
+import android.widget.Toast
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -51,7 +58,18 @@ import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.ControlSettings
 import com.movtery.zalithlauncher.setting.GameUiSettings
+import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
+import com.movtery.zalithlauncher.ui.components.MenuState
+import com.movtery.zalithlauncher.ui.toAndroidString
+import com.movtery.zalithlauncher.ui.screens.game.elements.DraggableGameBall
+import com.movtery.zalithlauncher.ui.screens.game.elements.ForceCloseOperation
+import com.movtery.zalithlauncher.ui.screens.game.elements.GameMenuSubscreen
+import com.movtery.zalithlauncher.ui.screens.game.elements.ReplacementControlOperation
+import com.movtery.zalithlauncher.ui.screens.game.elements.ReplacementControlState
+import com.movtery.zalithlauncher.ui.screens.main.control_editor.ControlEditor
+import com.movtery.zalithlauncher.viewmodel.EditorViewModel
+import com.movtery.zalithlauncher.viewmodel.GamepadViewModel
 import com.movtery.zalithlauncher.ui.theme.ZalithLauncherTheme
 import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_DOWN_SINGLE
 import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_UP_SINGLE
@@ -79,6 +97,17 @@ class RustControlHost(
     private var owner: HostOwner? = null
     private var view: ComposeView? = null
     private var layoutFile: File? = null
+
+    // ----- game menu state (sama dengan GameScreen Zynz Java) -----
+    private var menuState by mutableStateOf(MenuState.NONE)
+    private var controlTab by mutableIntStateOf(0)
+    private var forceCloseState by mutableStateOf<ForceCloseOperation>(ForceCloseOperation.None)
+    private var replacementState by mutableStateOf<ReplacementControlState>(ReplacementControlState.None)
+    private var observable by mutableStateOf<ObservableControlLayout?>(null)
+    private var editorVm by mutableStateOf<EditorViewModel?>(null)
+
+    /** Dipasang oleh ZynzGameOverlay (refleksi): menampilkan log proses game. */
+    var onLogs: Runnable? = null
 
     // ----- pad state -----
     private val keys = HashSet<String>()
@@ -111,14 +140,16 @@ class RustControlHost(
     fun hasMenuButton(): Boolean =
         runCatching { layoutFile?.readText()?.contains(LAUNCHER_EVENT_SWITCH_MENU) == true }.getOrDefault(false)
 
-    /** Memasang kontrol Zynz asli. False (tidak ada yang dipasang) bila tidak ada layout yang valid. */
+    /**
+     * Memasang lapisan Compose Zynz di atas game: kontrol (bila ada layout valid), bola menu, Game Menu, dan
+     * editor kontrol, semuanya komponen yang sama dengan layar game Zynz Java. Mengembalikan true bila KONTROL
+     * terpasang; false bila tidak ada layout valid (menu tetap terpasang, kontrol polos dipakai oleh pemanggil).
+     */
     fun show(): Boolean {
-        if (view != null) return true
-        if (pad == null) return false
-        val file = findLayoutFile() ?: return false
-        val layout = runCatching { loadLayoutFromFile(file) }.getOrNull() ?: return false
+        if (view != null) return observable != null
+        val file = findLayoutFile()
         layoutFile = file
-        val observable = ObservableControlLayout(layout)
+        observable = if (pad == null) null else file?.let { loadObservable(it) }
         val handler = EventHandler { event, pressed -> onEvent(event, pressed) }
         val occupied = HashSet<PointerId>()
         val density = activity.resources.displayMetrics.density
@@ -132,38 +163,120 @@ class RustControlHost(
             // Sama seperti layar game Zynz: tanpa tema, LocalTextStyle tak punya ukuran font (NaN) dan crash.
             ZalithLauncherTheme {
                 val opacity by GameUiSettings.controlsOpacity.flow.collectAsState()
-                ControlBoxLayout(
-                    modifier = Modifier.fillMaxSize(),
-                    observedLayout = observable,
-                    eventHandler = handler,
-                    isCursorGrabbing = true,
-                    checkOccupiedPointers = { occupied.contains(it) },
-                    opacity = { (opacity.toFloat() / 100f).coerceIn(0f, 1f) },
-                    onOccupiedPointer = { occupied.add(it) },
-                    onReleasePointer = { occupied.remove(it) },
-                    isDark = isLauncherInDarkTheme(),
-                ) {
-                    // Area lihat: geseran jari di luar tombol memutar kamera lewat stik kanan.
-                    val sensitivity = remember { 10f * density }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .pointerInput(Unit) {
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(requireUnconsumed = true)
-                                    if (occupied.contains(down.id)) return@awaitEachGesture
-                                    while (true) {
-                                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!change.pressed) break
-                                        val d = change.position - change.previousPosition
-                                        if (d != Offset.Zero) {
-                                            look(d.x / sensitivity, -d.y / sensitivity, schedule = true)
-                                            change.consume()
-                                        }
-                                    }
-                                    look(0f, 0f, schedule = false)
-                                }
+                val gamepadViewModel = remember { GamepadViewModel() }
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val editor = editorVm
+                    val currentFile = layoutFile
+                    if (editor != null && currentFile != null) {
+                        // Mode edit tata letak: editor kontrol Zynz yang sama dengan di game Java.
+                        ControlEditor(
+                            viewModel = editor,
+                            targetFile = currentFile,
+                            exit = { stopEditing() },
+                            menuExit = {
+                                editor.showExitEditorDialog(context = activity, onExit = { stopEditing() })
                             }
+                        )
+                    } else {
+                        val obs = observable
+                        if (obs != null) {
+                            ControlBoxLayout(
+                                modifier = Modifier.fillMaxSize(),
+                                observedLayout = obs,
+                                eventHandler = handler,
+                                isCursorGrabbing = true,
+                                checkOccupiedPointers = { occupied.contains(it) },
+                                opacity = { (opacity.toFloat() / 100f).coerceIn(0f, 1f) },
+                                onOccupiedPointer = { occupied.add(it) },
+                                onReleasePointer = { occupied.remove(it) },
+                                isDark = isLauncherInDarkTheme(),
+                            ) {
+                                // Area lihat: geseran jari di luar tombol memutar kamera lewat stik kanan.
+                                val sensitivity = remember { 10f * density }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .pointerInput(Unit) {
+                                            awaitEachGesture {
+                                                val down = awaitFirstDown(requireUnconsumed = true)
+                                                if (occupied.contains(down.id)) return@awaitEachGesture
+                                                while (true) {
+                                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                                    if (!change.pressed) break
+                                                    val d = change.position - change.previousPosition
+                                                    if (d != Offset.Zero) {
+                                                        look(d.x / sensitivity, -d.y / sensitivity, schedule = true)
+                                                        change.consume()
+                                                    }
+                                                }
+                                                look(0f, 0f, schedule = false)
+                                            }
+                                        }
+                                )
+                            }
+                        }
+
+                        GameMenuSubscreen(
+                            state = menuState,
+                            controlMenuTabIndex = controlTab,
+                            onControlMenuTabChange = { controlTab = it },
+                            gamepadViewModel = gamepadViewModel,
+                            closeScreen = { menuState = MenuState.HIDE },
+                            onForceClose = { forceCloseState = ForceCloseOperation.Show },
+                            onSwitchLog = { onLogs?.let { ui.post(it) } },
+                            onOpenNoteWeaver = { unsupported() },
+                            onOpenZynzTify = {
+                                menuState = MenuState.HIDE
+                                openLauncher("zynztify")
+                            },
+                            // Terracotta (LAN) berjalan di proses Java; tombolnya disembunyikan untuk Rust Edition.
+                            enableTerracotta = false,
+                            onOpenTerracottaMenu = { unsupported() },
+                            onRefreshWindowSize = { unsupported() },
+                            onInputMethod = { unsupported() },
+                            onSendKeycode = { unsupported() },
+                            onReplacementControl = { replacementState = ReplacementControlState.Show },
+                            onEditLayout = { startEditing() },
+                            onShowToast = { text, duration ->
+                                Toast.makeText(activity, text.toAndroidString(activity), duration).show()
+                            }
+                        )
+
+                        if (GameUiSettings.showMenuBall.state) {
+                            DraggableGameBall(
+                                position = GameUiSettings.menuBallPos.state,
+                                onPositionChanged = { GameUiSettings.menuBallPos.updateState(it) },
+                                onSavePos = { GameUiSettings.menuBallPos.save() },
+                                // Mesin Rust tidak memberi tahu FPS: hanya memori yang ditampilkan.
+                                gameFps = { null },
+                                fpsDisplayMode = GameUiSettings.fpsDisplayMode.state,
+                                fpsHistory = { emptyList() },
+                                fpsMax = { 0 },
+                                fpsMin = { 0 },
+                                showMemory = GameUiSettings.showMemory.state,
+                                opened = menuState == MenuState.SHOW,
+                                alpha = GameUiSettings.menuBallOpacity.state / 100f,
+                                onClick = { toggleMenu() }
+                            )
+                        }
+                    }
+
+                    ForceCloseOperation(
+                        operation = forceCloseState,
+                        onChange = { forceCloseState = it },
+                        onForceClose = {
+                            // Hanya proses game (:rust) yang dihentikan; launcher berjalan di proses lain.
+                            activity.finishAndRemoveTask()
+                            android.os.Process.killProcess(android.os.Process.myPid())
+                        },
+                        text = stringResource(R.string.game_menu_option_force_close_text)
+                    )
+
+                    ReplacementControlOperation(
+                        operation = replacementState,
+                        onChange = { replacementState = it },
+                        currentLayout = layoutFile,
+                        replacementControl = { replaceLayout(it) }
                     )
                 }
             }
@@ -173,7 +286,7 @@ class RustControlHost(
             compose,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
-        return true
+        return observable != null
     }
 
     fun hide() {
@@ -185,12 +298,73 @@ class RustControlHost(
         lookX = 0f
         lookY = 0f
         push()
+        menuState = MenuState.NONE
+        editorVm = null
         view?.let { v ->
             runCatching { (v.parent as? ViewGroup)?.removeView(v) }
         }
         view = null
         owner?.destroy()
         owner = null
+    }
+
+    // ----- menu, edit layout, replace layout -----
+
+    private fun toggleMenu() {
+        releaseAll()
+        menuState = menuState.next()
+    }
+
+    private fun loadObservable(file: File): ObservableControlLayout? =
+        runCatching { ObservableControlLayout(loadLayoutFromFile(file)) }.getOrNull()
+
+    /** Mengganti layout kontrol (sama dengan "Ganti kontrol" di game Java): berkas dimuat ulang, tombol diganti. */
+    private fun replaceLayout(file: File) {
+        releaseAll()
+        layoutFile = file
+        observable = loadObservable(file)
+        replacementState = ReplacementControlState.None
+        menuState = MenuState.HIDE
+    }
+
+    /** Membuka editor kontrol di dalam game (sama dengan "Edit tata letak" di game Java). */
+    private fun startEditing() {
+        val file = layoutFile
+        val layout = file?.let { runCatching { loadLayoutFromFile(it) }.getOrNull() }
+        if (layout == null) {
+            Toast.makeText(activity, "Tidak ada layout kontrol yang bisa diedit", Toast.LENGTH_SHORT).show()
+            return
+        }
+        releaseAll()
+        menuState = MenuState.HIDE
+        editorVm = EditorViewModel().also { it.initLayout(layout) }
+    }
+
+    private fun stopEditing() {
+        editorVm = null
+        layoutFile?.let { observable = loadObservable(it) }
+    }
+
+    private fun unsupported() {
+        Toast.makeText(activity, "Tidak tersedia di Rust Edition", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun openLauncher(screen: String) {
+        val intent = activity.packageManager.getLaunchIntentForPackage(activity.packageName) ?: return
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        intent.putExtra("zynz_open_screen", screen)
+        runCatching { activity.startActivity(intent) }
+    }
+
+    /** Melepas semua tombol yang sedang tertahan (saat menu atau editor dibuka). */
+    private fun releaseAll() {
+        keys.clear()
+        triggerLeft = false
+        triggerRight = false
+        pulse = 0
+        lookX = 0f
+        lookY = 0f
+        push()
     }
 
     // ----- event translation -----
@@ -201,7 +375,7 @@ class RustControlHost(
             ClickEvent.Type.LauncherEvent -> when {
                 event.key.startsWith("GLFW_MOUSE_") -> key(event.key, pressed)
                 !pressed -> {}
-                event.key == LAUNCHER_EVENT_SWITCH_MENU -> ui.post(onMenu)
+                event.key == LAUNCHER_EVENT_SWITCH_MENU -> ui.post { toggleMenu() }
                 event.key == LAUNCHER_EVENT_SCROLL_UP_SINGLE -> hotbarStep(-1)
                 event.key == LAUNCHER_EVENT_SCROLL_DOWN_SINGLE -> hotbarStep(1)
             }

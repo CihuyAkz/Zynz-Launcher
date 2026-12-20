@@ -4,10 +4,15 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Debug;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -17,6 +22,8 @@ import android.widget.ScrollView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -49,6 +56,8 @@ final class ZynzGameOverlay {
     private boolean shown;
     /** The real Zynz control layer (RustControlHost, Zynz module), by reflection; null when not used. */
     private Object realControls;
+    /** True when the Zynz Compose layer is mounted (it then has the menu ball and the Game Menu). */
+    private boolean hostMounted;
 
     // The controller as the game reads it.
     private int buttons;
@@ -66,7 +75,13 @@ final class ZynzGameOverlay {
         try {
             shown = true;
             ZynzPad.overlay(true);
-            if (showRealControls()) {
+            // Zynz's own Compose layer (controls, menu ball, Game Menu, control editor: the same pieces the Java
+            // game uses). Only when it cannot be mounted does this file draw its own ball and menu.
+            boolean controls = showRealControls();
+            if (!hostMounted) {
+                openBall();
+            }
+            if (controls) {
                 return;
             }
             DisplayMetrics m = activity.getResources().getDisplayMetrics();
@@ -86,10 +101,9 @@ final class ZynzGameOverlay {
             open(new Pad(activity, "Serang", 0, 1), 72, 72, Gravity.BOTTOM | Gravity.END, 24, 112);
             open(new Pad(activity, "Pakai", 0, 2), 60, 60, Gravity.BOTTOM | Gravity.END, 106, 112);
 
-            // Top row: the hamburger, pause and inventory at the right, the hotbar at the middle.
-            open(new Pad(activity, "\u2630", -1, 0), 48, 40, Gravity.TOP | Gravity.END, 16, 12);
-            open(new Pad(activity, "Jeda", ZynzPad.START, 0), 56, 40, Gravity.TOP | Gravity.END, 72, 12);
-            open(new Pad(activity, "Inv", ZynzPad.NORTH, 0), 48, 40, Gravity.TOP | Gravity.END, 136, 12);
+            // Top row: pause and inventory at the right, the hotbar at the middle (the menu ball opens the menu).
+            open(new Pad(activity, "Jeda", ZynzPad.START, 0), 56, 40, Gravity.TOP | Gravity.END, 16, 12);
+            open(new Pad(activity, "Inv", ZynzPad.NORTH, 0), 48, 40, Gravity.TOP | Gravity.END, 80, 12);
             open(new Pad(activity, "\u25C0", ZynzPad.LB, 0), 52, 40, Gravity.TOP | Gravity.CENTER_HORIZONTAL, -34, 12);
             open(new Pad(activity, "\u25B6", ZynzPad.RB, 0), 52, 40, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 34, 12);
         } catch (RuntimeException e) {
@@ -111,17 +125,19 @@ final class ZynzGameOverlay {
                             toggleMenu();
                         }
                     });
-            if (!Boolean.TRUE.equals(host.getMethod("show").invoke(controls))) {
-                return false;
-            }
+            // The Game Menu's "log" button shows this game process's log.
+            host.getMethod("setOnLogs", Runnable.class).invoke(controls, new Runnable() {
+                @Override public void run() {
+                    showLogs();
+                }
+            });
+            boolean hasControls = Boolean.TRUE.equals(host.getMethod("show").invoke(controls));
             realControls = controls;
-            // A layout without a "menu" button still needs a way to the navigation: a small hamburger.
-            if (!Boolean.TRUE.equals(host.getMethod("hasMenuButton").invoke(controls))) {
-                open(new Pad(activity, "\u2630", -1, 0), 48, 40, Gravity.TOP | Gravity.END, 16, 12);
-            }
-            return true;
+            hostMounted = true;
+            return hasControls;
         } catch (Throwable t) {
             realControls = null;
+            hostMounted = false;
             return false;
         }
     }
@@ -141,6 +157,10 @@ final class ZynzGameOverlay {
             ZynzPad.overlay(false);
         }
         shown = false;
+        hostMounted = false;
+        ui.removeCallbacks(refreshBall);
+        ballText = null;
+        ball = null;
         closeMenu();
         for (PopupWindow popup : popups) {
             try {
@@ -185,45 +205,45 @@ final class ZynzGameOverlay {
         column.setBackgroundColor(0xE61B1B24);
         int pad = px(12);
         column.setPadding(pad, pad, pad, pad);
-        // Every navigation entry of the Zynz launcher: {label, screen} or {section header, null}.
-        String[][] items = {
-                {"UTAMA", null},
-                {"Beranda Zynz", "home"}, {"ZynzTify", "zynztify"}, {"Versi", "versions"},
-                {"Akun", "accounts"}, {"Multiplayer", "multiplayer"},
-                {"UNDUH", null},
-                {"Game", "download"}, {"Mod", "download_mods"}, {"Modpack", "download_modpacks"},
-                {"Resource Pack", "download_resourcepacks"}, {"Shader", "download_shaders"},
-                {"Dunia", "download_saves"}, {"Cari berdasarkan ID", "download_id"},
-                {"Favorit", "download_favorites"},
-                {"PENGATURAN", null},
-                {"Renderer", "settings_renderer"}, {"Game", "settings_game"},
-                {"Kontrol", "settings_control"}, {"Gamepad", "settings_gamepad"},
-                {"Launcher", "settings_launcher"}, {"Java", "settings_java"},
-                {"Manajer Kontrol", "settings_control_manager"}, {"Tentang", "settings_about"},
-        };
-        for (final String[] item : items) {
-            if (item[1] == null) {
-                column.addView(header(item[0]));
-                continue;
+        // The in-game part of the menu, like Cubiq's Game Menu.
+        column.addView(header("GAME"));
+        column.addView(entry("Kembali ke Game", new Runnable() {
+            @Override public void run() {
+                closeMenu();
             }
-            column.addView(entry(item[0], new Runnable() {
-                @Override public void run() {
-                    closeMenu();
-                    openLauncher(item[1]);
-                }
-            }));
-        }
+        }));
+        column.addView(entry("Lihat Log", new Runnable() {
+            @Override public void run() {
+                closeMenu();
+                showLogs();
+            }
+        }));
+        column.addView(entry("Edit / Ganti Layout Kontrol", new Runnable() {
+            @Override public void run() {
+                closeMenu();
+                openLauncher("settings_control_manager");
+            }
+        }));
+        column.addView(entry("Paksa Tutup", new Runnable() {
+            @Override public void run() {
+                closeMenu();
+                confirmForceClose();
+            }
+        }));
         column.addView(entry("Kembali ke Zynz", new Runnable() {
             @Override public void run() {
                 closeMenu();
                 confirmLeave();
             }
         }));
-        // The list is long: it scrolls inside the screen's height.
+        // The list is short now; it still scrolls if the screen is very small.
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(column);
         int screenH = activity.getResources().getDisplayMetrics().heightPixels;
-        menu = new PopupWindow(scroll, px(220), screenH - px(76), false);
+        column.measure(View.MeasureSpec.makeMeasureSpec(px(220), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int menuH = Math.min(column.getMeasuredHeight(), screenH - px(76));
+        menu = new PopupWindow(scroll, px(220), menuH, false);
         menu.setClippingEnabled(false);
         menu.showAtLocation(activity.getWindow().getDecorView(), Gravity.TOP | Gravity.END,
                 px(16), px(60));
@@ -287,6 +307,185 @@ final class ZynzGameOverlay {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         openLauncher("home");
                         activity.finish();
+                    }
+                })
+                .show();
+    }
+
+    // ----- the floating menu ball (Cubiq's draggable menu button) -----
+
+    private static final String PREFS = "zynz_game_menu";
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private PopupWindow ball;
+    private TextView ballText;
+    private int ballX, ballY;
+
+    private final Runnable refreshBall = new Runnable() {
+        @Override public void run() {
+            if (ballText != null) {
+                ballText.setText("\u2699  " + usedMemoryMb() + " MB");
+                ui.postDelayed(this, 2000L);
+            }
+        }
+    };
+
+    /** Memory this game process uses (PSS), in MB. */
+    private int usedMemoryMb() {
+        try {
+            Debug.MemoryInfo info = new Debug.MemoryInfo();
+            Debug.getMemoryInfo(info);
+            return info.getTotalPss() / 1024;
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    private static int clamp(int v, int lo, int hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    /** Draggable ball with the RAM use; a tap opens the menu. The place is remembered. Default: top middle. */
+    private void openBall() {
+        final DisplayMetrics m = activity.getResources().getDisplayMetrics();
+        final int w = px(96), h = px(34);
+        SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        ballX = clamp(prefs.getInt("x", (m.widthPixels - w) / 2), 0, Math.max(0, m.widthPixels - w));
+        ballY = clamp(prefs.getInt("y", px(8)), 0, Math.max(0, m.heightPixels - h));
+
+        final Ball view = new Ball(activity, m.widthPixels - w, m.heightPixels - h);
+        ballText = view;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xCC1B1B24);
+        bg.setCornerRadius(px(17));
+        bg.setStroke(px(2), ACCENT);
+        view.setBackground(bg);
+        view.setTextColor(0xFFFFFFFF);
+        view.setTextSize(12);
+        view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setGravity(Gravity.CENTER);
+        view.setText("\u2699  " + usedMemoryMb() + " MB");
+
+        PopupWindow popup = new PopupWindow(view, w, h, false);
+        popup.setClippingEnabled(false);
+        popup.setTouchable(true);
+        popup.showAtLocation(activity.getWindow().getDecorView(), Gravity.TOP | Gravity.LEFT, ballX, ballY);
+        popups.add(popup);
+        ball = popup;
+        ui.removeCallbacks(refreshBall);
+        ui.postDelayed(refreshBall, 2000L);
+    }
+
+    private final class Ball extends TextView {
+        private final int maxX, maxY;
+        private float downX, downY;
+        private int startX, startY;
+        private boolean dragging;
+
+        Ball(Context context, int maxX, int maxY) {
+            super(context);
+            this.maxX = Math.max(0, maxX);
+            this.maxY = Math.max(0, maxY);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getRawX();
+                    downY = e.getRawY();
+                    startX = ballX;
+                    startY = ballY;
+                    dragging = false;
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                    if (!dragging && Math.hypot(dx, dy) > 8 * dp) {
+                        dragging = true;
+                    }
+                    if (dragging && ball != null) {
+                        ballX = clamp(Math.round(startX + dx), 0, maxX);
+                        ballY = clamp(Math.round(startY + dy), 0, maxY);
+                        ball.update(ballX, ballY, -1, -1);
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                    if (dragging) {
+                        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                                .putInt("x", ballX).putInt("y", ballY).apply();
+                    } else {
+                        toggleMenu();
+                    }
+                    return true;
+                default:
+                    return true;
+            }
+        }
+    }
+
+    // ----- logs and force close (Cubiq's "View Logs" and "Force Close") -----
+
+    private void showLogs() {
+        final TextView text = new TextView(activity);
+        text.setTypeface(Typeface.MONOSPACE);
+        text.setTextSize(10);
+        text.setTextColor(0xFFFFFFFF);
+        text.setPadding(px(8), px(8), px(8), px(8));
+        text.setText("Memuat log...");
+        final ScrollView scroll = new ScrollView(activity);
+        scroll.setBackgroundColor(0xFF111116);
+        scroll.addView(text);
+        new AlertDialog.Builder(activity)
+                .setTitle("Log game")
+                .setView(scroll)
+                .setPositiveButton("Tutup", null)
+                .show();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final String log = readLog();
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        text.setText(log);
+                        scroll.post(new Runnable() {
+                            @Override public void run() {
+                                scroll.fullScroll(View.FOCUS_DOWN);
+                            }
+                        });
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** The last lines of this game process's own log (an app may read its own log). */
+    private String readLog() {
+        try {
+            Process p = new ProcessBuilder("logcat", "-d", "-t", "400",
+                    "--pid=" + android.os.Process.myPid()).redirectErrorStream(true).start();
+            BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = r.readLine()) != null) {
+                sb.append(line).append('\n');
+            }
+            r.close();
+            p.destroy();
+            return sb.length() == 0 ? "(log kosong)" : sb.toString();
+        } catch (Exception e) {
+            return "Gagal membaca log: " + e;
+        }
+    }
+
+    /** Stops the game process only: the launcher is another process and keeps running. */
+    private void confirmForceClose() {
+        new AlertDialog.Builder(activity)
+                .setTitle("Paksa tutup game?")
+                .setMessage("Game dihentikan paksa. Progres yang belum disimpan hilang.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Paksa Tutup", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int which) {
+                        activity.finishAndRemoveTask();
+                        android.os.Process.killProcess(android.os.Process.myPid());
                     }
                 })
                 .show();
