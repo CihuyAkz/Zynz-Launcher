@@ -51,12 +51,13 @@ import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.AnimatedLazyColumn
+import com.movtery.zalithlauncher.ui.components.LocalMarqueeEnabled
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.background
 import com.movtery.zalithlauncher.ui.components.CheckChip
-import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
 import com.movtery.zalithlauncher.ui.components.SimpleEditDialog
 import com.movtery.zalithlauncher.ui.components.animated
-import com.movtery.zalithlauncher.ui.components.marquee
 import com.movtery.zalithlauncher.ui.control.GamepadBindingKeyboard
 import com.movtery.zalithlauncher.ui.control.gamepad.GamepadMap
 import com.movtery.zalithlauncher.ui.control.gamepad.JoystickMode
@@ -165,7 +166,10 @@ fun GamepadSettingsScreen(
         }
     )
 
-BaseScreen(
+// Marquee berjalan terus: tiap baris pemetaan punya dua (baris + chip kuning), jadi scroll berat. Dimatikan di layar ini
+    // (teks panjang dipotong), sama seperti layar Unduh.
+    CompositionLocalProvider(LocalMarqueeEnabled provides false) {
+    BaseScreen(
         Triple(key, mainScreenKey, false),
         Triple(NormalNavKey.Settings.Gamepad, settingsScreenKey, false)
     ) { isVisible ->
@@ -436,16 +440,13 @@ BaseScreen(
                                     style = MaterialTheme.typography.titleSmall
                                 )
 
+                                // Chip ringan: tanpa marquee dan tanpa Surface (satu baris pemetaan bisa punya banyak chip)
                                 Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .marquee(),
+                                    modifier = Modifier.weight(1f),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     codes.forEach { code ->
-                                        LittleTextLabel(
-                                            text = getNameByGamepadEvent(code)
-                                        )
+                                        KeyChip(text = getNameByGamepadEvent(code))
                                     }
                                 }
                             }
@@ -478,6 +479,23 @@ BaseScreen(
             }
         }
     }
+    } // CompositionLocalProvider
+}
+
+/** Chip nama tombol: Box berlatar + satu Text, tanpa Surface, marquee, atau clip. */
+@Composable
+private fun KeyChip(text: String) {
+    val shape = MaterialTheme.shapes.large
+    Text(
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.tertiary, shape)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        text = text,
+        color = MaterialTheme.colorScheme.onTertiary,
+        style = MaterialTheme.typography.labelMedium,
+        maxLines = 1,
+        softWrap = false
+    )
 }
 
 @Composable
