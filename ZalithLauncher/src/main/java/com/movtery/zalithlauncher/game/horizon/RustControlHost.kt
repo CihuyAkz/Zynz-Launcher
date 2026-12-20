@@ -52,6 +52,7 @@ import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.ControlSettings
 import com.movtery.zalithlauncher.setting.GameUiSettings
 import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
+import com.movtery.zalithlauncher.ui.theme.ZalithLauncherTheme
 import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_DOWN_SINGLE
 import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SCROLL_UP_SINGLE
 import com.movtery.zalithlauncher.ui.control.event.LAUNCHER_EVENT_SWITCH_MENU
@@ -128,40 +129,43 @@ class RustControlHost(
         compose.setViewTreeSavedStateRegistryOwner(host)
         compose.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
         compose.setContent {
-            val opacity by GameUiSettings.controlsOpacity.flow.collectAsState()
-            ControlBoxLayout(
-                modifier = Modifier.fillMaxSize(),
-                observedLayout = observable,
-                eventHandler = handler,
-                isCursorGrabbing = true,
-                checkOccupiedPointers = { occupied.contains(it) },
-                opacity = { (opacity.toFloat() / 100f).coerceIn(0f, 1f) },
-                onOccupiedPointer = { occupied.add(it) },
-                onReleasePointer = { occupied.remove(it) },
-                isDark = isLauncherInDarkTheme(),
-            ) {
-                // Area lihat: geseran jari di luar tombol memutar kamera lewat stik kanan.
-                val sensitivity = remember { 10f * density }
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .pointerInput(Unit) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = true)
-                                if (occupied.contains(down.id)) return@awaitEachGesture
-                                while (true) {
-                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!change.pressed) break
-                                    val d = change.position - change.previousPosition
-                                    if (d != Offset.Zero) {
-                                        look(d.x / sensitivity, -d.y / sensitivity, schedule = true)
-                                        change.consume()
+            // Sama seperti layar game Zynz: tanpa tema, LocalTextStyle tak punya ukuran font (NaN) dan crash.
+            ZalithLauncherTheme {
+                val opacity by GameUiSettings.controlsOpacity.flow.collectAsState()
+                ControlBoxLayout(
+                    modifier = Modifier.fillMaxSize(),
+                    observedLayout = observable,
+                    eventHandler = handler,
+                    isCursorGrabbing = true,
+                    checkOccupiedPointers = { occupied.contains(it) },
+                    opacity = { (opacity.toFloat() / 100f).coerceIn(0f, 1f) },
+                    onOccupiedPointer = { occupied.add(it) },
+                    onReleasePointer = { occupied.remove(it) },
+                    isDark = isLauncherInDarkTheme(),
+                ) {
+                    // Area lihat: geseran jari di luar tombol memutar kamera lewat stik kanan.
+                    val sensitivity = remember { 10f * density }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = true)
+                                    if (occupied.contains(down.id)) return@awaitEachGesture
+                                    while (true) {
+                                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) break
+                                        val d = change.position - change.previousPosition
+                                        if (d != Offset.Zero) {
+                                            look(d.x / sensitivity, -d.y / sensitivity, schedule = true)
+                                            change.consume()
+                                        }
                                     }
+                                    look(0f, 0f, schedule = false)
                                 }
-                                look(0f, 0f, schedule = false)
                             }
-                        }
-                )
+                    )
+                }
             }
         }
         view = compose
