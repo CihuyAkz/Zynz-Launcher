@@ -3269,6 +3269,11 @@
     <string name="zynz_create_instance">CREATE NEW INSTANCE</string>
     <string name="zynz_play">PLAY</string>
     <string name="zynz_nav_content">CONTENT</string>
+    <string name="zynz_nav_installations">INSTALLATIONS</string>
+    <string name="zynz_nav_skins">SKINS</string>
+    <string name="zynz_nav_settings">SETTINGS</string>
+    <string name="zynz_sidebar_collapse">Collapse sidebar</string>
+    <string name="zynz_sidebar_expand">Expand sidebar</string>
     <string name="zynz_account_button">ACCOUNT</string>
     <string name="zynz_select_server">Select a server</string>
     <string name="zynz_choose_destination">Choose your destination</string>

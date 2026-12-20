@@ -136,6 +136,9 @@ fun ZynzHomeScreen(
     val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     val isRefreshing by VersionsManager.isRefreshing.collectAsStateWithLifecycle()
+    // Layout bergaya Cubiq (sidebar kiri dipasang di MainScreen): logo dan sambutan di tengah atas,
+    // pemain di tengah. Layar sempit tetap memakai layout lama dengan pil navigasi di atas.
+    val sidebar = zynzSidebarVisible()
 
     Box(modifier = modifier.fillMaxSize().background(ZynzColors.Background)) {
         // Wallpaper: gambar statis sebagai cadangan, video loop di atasnya
@@ -161,13 +164,36 @@ fun ZynzHomeScreen(
         )
 
         // Pratinjau pemain interaktif (tambahan di luar prototipe)
-        ZynzHomePlayer(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 32.dp, bottom = 72.dp)
-                .fillMaxHeight(0.58f)
-                .width(150.dp),
-        )
+        if (sidebar) {
+            // Stage tengah, dengan cahaya lime di lantai
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 64.dp)
+                    .fillMaxHeight(0.66f)
+                    .width(190.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(150.dp)
+                        .height(18.dp)
+                        .background(
+                            Brush.radialGradient(listOf(Color(0x6677D34C), Color.Transparent)),
+                            RoundedCornerShape(50),
+                        ),
+                )
+                ZynzHomePlayer(modifier = Modifier.fillMaxSize())
+            }
+        } else {
+            ZynzHomePlayer(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 32.dp, bottom = 72.dp)
+                    .fillMaxHeight(0.58f)
+                    .width(150.dp),
+            )
+        }
 
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout)) {
             // Logo (kiri atas)
@@ -175,21 +201,23 @@ fun ZynzHomeScreen(
                 painter = painterResource(R.drawable.zynz_brand),
                 contentDescription = "Zynz Launcher",
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 17.dp, top = 11.dp)
-                    .width(150.dp)
-                    .heightIn(max = 95.dp),
+                    .align(if (sidebar) Alignment.TopCenter else Alignment.TopStart)
+                    .padding(start = if (sidebar) 0.dp else 17.dp, top = 11.dp)
+                    .width(if (sidebar) 132.dp else 150.dp)
+                    .heightIn(max = if (sidebar) 72.dp else 95.dp),
                 contentScale = ContentScale.Fit,
-                alignment = Alignment.TopStart,
+                alignment = if (sidebar) Alignment.TopCenter else Alignment.TopStart,
             )
 
             // Pil navigasi (tengah atas)
-            ZynzTopNav(
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 17.dp),
-                onContent = toContent,
-                onMultiplayer = toMultiplayer,
-                onZynzTify = toZynzTify,
-            )
+            if (!sidebar) {
+                ZynzTopNav(
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 17.dp),
+                    onContent = toContent,
+                    onMultiplayer = toMultiplayer,
+                    onZynzTify = toZynzTify,
+                )
+            }
 
             // Tombol folder, ACCOUNT dan pengaturan (kanan atas)
             Row(
@@ -206,28 +234,34 @@ fun ZynzHomeScreen(
                     )
                 }
                 AccountButton(account = account, onClick = toAccountManage)
-                HeaderSquareButton(onClick = toSettings) {
-                    Image(
-                        bitmap = ImageBitmap.imageResource(R.drawable.zynz_gear),
-                        contentDescription = null,
-                        modifier = Modifier.size(29.dp),
-                        filterQuality = FilterQuality.None,
-                    )
+                // Dengan sidebar, pengaturan sudah ada di sidebar; gear piksel Zynz tetap dipakai di layar sempit
+                if (!sidebar) {
+                    HeaderSquareButton(onClick = toSettings) {
+                        Image(
+                            bitmap = ImageBitmap.imageResource(R.drawable.zynz_gear),
+                            contentDescription = null,
+                            modifier = Modifier.size(29.dp),
+                            filterQuality = FilterQuality.None,
+                        )
+                    }
                 }
             }
 
             // Sambutan (kiri bawah)
             Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 28.dp, bottom = 30.dp),
+                modifier = if (sidebar) {
+                    Modifier.align(Alignment.TopCenter).padding(top = 84.dp)
+                } else {
+                    Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 30.dp)
+                },
+                horizontalAlignment = if (sidebar) Alignment.CenterHorizontally else Alignment.Start,
             ) {
                 val glow = Shadow(color = Color(0xBF000000), blurRadius = 24f)
                 Text(
                     text = stringResource(R.string.zynz_welcome, account?.username ?: stringResource(R.string.zynz_player)),
                     color = Color.White,
                     fontFamily = ZynzFont,
-                    fontSize = 24.sp,
+                    fontSize = if (sidebar) 16.sp else 24.sp,
                     style = TextStyle(shadow = glow),
                 )
                 Spacer(Modifier.height(8.dp))

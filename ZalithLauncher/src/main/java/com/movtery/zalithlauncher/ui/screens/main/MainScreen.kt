@@ -121,6 +121,11 @@ import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTitleText
 import com.movtery.zalithlauncher.ui.theme.onBackgroundColor
 import com.movtery.zalithlauncher.ui.screens.content.zynz.OreTone
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzNav
+import com.movtery.zalithlauncher.ui.screens.content.zynz.ZynzSidebar
+import com.movtery.zalithlauncher.ui.screens.content.zynz.zynzSidebarVisible
+import com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu
+import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.ui.screens.content.zynz.OreButtonSurface
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.animation.getAnimateTween
@@ -184,9 +189,65 @@ fun MainScreen(
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
+        // Tema ZYNZ, layar lebar: sidebar bergaya Cubiq tetap tampil di semua layar utama
+        val zynzSidebar = zynzTheme && zynzSidebarVisible()
+        val zynzAccount by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+        val zynzActive = when {
+            inLauncherScreen -> ZynzNav.PLAY
+            mainScreenKey is NormalNavKey.VersionsManager -> ZynzNav.INSTALLATIONS
+            mainScreenKey is NormalNavKey.AccountManager -> ZynzNav.SKINS
+            mainScreenKey is NormalNavKey.Multiplayer -> ZynzNav.TERRACOTTA
+            mainScreenKey is NormalNavKey.ZynzTify -> ZynzNav.ZYNZTIFY
+            mainScreenKey is NestedNavKey.Settings -> ZynzNav.SETTINGS
+            mainScreenKey is NestedNavKey.Download ||
+                mainScreenKey is NormalNavKey.SearchMod ||
+                mainScreenKey is NormalNavKey.SearchModPack ||
+                mainScreenKey is NormalNavKey.SearchResourcePack ||
+                mainScreenKey is NormalNavKey.SearchShaders ||
+                mainScreenKey is NormalNavKey.SearchSaves ||
+                mainScreenKey is NormalNavKey.SearchId ||
+                mainScreenKey is NormalNavKey.Favorites ||
+                mainScreenKey is NormalNavKey.DownloadAddon -> ZynzNav.CONTENT
+            else -> null
+        }
+        Row(modifier = Modifier.fillMaxSize()) {
+        if (zynzSidebar) {
+            ZynzSidebar(
+                // Layar di luar daftar menu (mis. log, lisensi) tidak menandai menu apa pun
+                active = zynzActive ?: ZynzNav.PLAY,
+                activeHighlight = zynzActive != null,
+                account = zynzAccount,
+                onNavigate = { target ->
+                    when (target) {
+                        ZynzNav.PLAY -> toMainScreen()
+                        ZynzNav.INSTALLATIONS -> screenBackStackModel.mainScreen.removeAndNavigateTo(
+                            remove = NestedNavKey.VersionSettings::class,
+                            screenKey = NormalNavKey.VersionsManager
+                        )
+                        ZynzNav.SKINS -> screenBackStackModel.mainScreen.navigateTo(
+                            screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
+                        )
+                        ZynzNav.CONTENT -> screenBackStackModel.navigateToDownload()
+                        ZynzNav.TERRACOTTA -> screenBackStackModel.mainScreen.removeAndNavigateTo(
+                            removes = screenBackStackModel.clearBeforeNavKeys,
+                            screenKey = NormalNavKey.Multiplayer
+                        )
+                        ZynzNav.ZYNZTIFY -> screenBackStackModel.mainScreen.removeAndNavigateTo(
+                            removes = screenBackStackModel.clearBeforeNavKeys,
+                            screenKey = NormalNavKey.ZynzTify
+                        )
+                        ZynzNav.SETTINGS -> screenBackStackModel.mainScreen.removeAndNavigateTo(
+                            removes = screenBackStackModel.clearBeforeNavKeys,
+                            screenKey = screenBackStackModel.settingsScreen
+                        )
+                    }
+                },
+            )
+        }
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxHeight()
         ) {
             if (zynzTheme) {
                 if (!inLauncherScreen) {
@@ -276,6 +337,7 @@ fun MainScreen(
                 }
             }
         }
+        } // Row (sidebar + konten)
     }
 }
 

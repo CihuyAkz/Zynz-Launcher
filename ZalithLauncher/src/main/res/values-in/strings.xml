@@ -1653,6 +1653,11 @@
     <string name="zynz_create_instance">BUAT INSTANCE BARU</string>
     <string name="zynz_play">MAIN</string>
     <string name="zynz_nav_content">KONTEN</string>
+    <string name="zynz_nav_installations">INSTALASI</string>
+    <string name="zynz_nav_skins">SKIN</string>
+    <string name="zynz_nav_settings">PENGATURAN</string>
+    <string name="zynz_sidebar_collapse">Ciutkan sidebar</string>
+    <string name="zynz_sidebar_expand">Lebarkan sidebar</string>
     <string name="zynz_account_button">AKUN</string>
     <string name="zynz_select_server">Pilih server</string>
     <string name="zynz_choose_destination">Pilih tujuanmu</string>

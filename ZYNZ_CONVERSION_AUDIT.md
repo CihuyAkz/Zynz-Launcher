@@ -182,3 +182,29 @@ butuh internet (~30-45 MB per JRE).
 ## v14
 - Modal CREATE NEW INSTALLATION: kartu nonaktif "Horizon (Minecraft Rust) - COMING SOON!" + catatan
   di bawah grid loader. Tidak masuk enum ZLoader, tidak bisa dipilih, tidak memengaruhi pembuatan instalasi.
+
+---
+
+## v15: Sidebar bergaya Cubiq Launcher (identitas Zynz tetap)
+Rujukan: `VivxKumar07/Cubiq-Launcher` (`CubiqLandscapeLayout.kt`). Yang ditiru adalah STRUKTUR: sidebar kiri yang bisa diciutkan
+(profil di atas, 7 menu selalu muat tanpa scroll, tombol ciut di bawah), logo di tengah atas, pemain di tengah sebagai stage.
+Yang TIDAK ditiru: kode, aset, nama, warna, atau font Cubiq. Semuanya ditulis ulang dengan gaya Zynz.
+
+Ciri Zynz yang dipertahankan: aksen lime `#77D34C`, Monocraft + Minecraft Fifty, sudut 3 sampai 8dp, label HURUF BESAR,
+garis lime 3dp di tepi kiri menu aktif, wallpaper video, `ZynzHomePlayer`, panel peluncuran + server cepat (kanan bawah), ZynzTify, Terracotta.
+
+File:
+- BARU `ui/screens/content/zynz/ZynzSidebar.kt`: `ZynzNav` (PLAY, INSTALLATIONS, SKINS, CONTENT, TERRACOTTA, ZYNZTIFY, SETTINGS),
+  `ZynzSidebar`, `ZynzSidebarState` (ciut/lebar disimpan di MMKV `zynzSidebarCollapsed`), `zynzSidebarVisible()` (lebar layar >= 560dp).
+- `ui/screens/main/MainScreen.kt`: saat tema ZYNZ dan layar lebar, sidebar dipasang di SEMUA layar utama (bukan hanya Home);
+  menu aktif ditentukan dari `mainScreenKey`. `ZynzBackBar` tetap ada di layar non-Home.
+- `ui/screens/content/zynz/ZynzHomeScreen.kt`: dengan sidebar, pil nav atas dan gear disembunyikan, logo + sambutan ke tengah atas,
+  pemain ke tengah dengan cahaya lime di lantai. Layar sempit (< 560dp) memakai layout lama.
+- `res/values/strings.xml`, `res/values-in/strings.xml`: 5 string baru.
+
+Catatan jujur:
+- BELUM dikompilasi atau dites di perangkat (tidak ada Android SDK di lingkungan kerja). Hanya dicek statis: kurung seimbang,
+  ikon dan string ada, XML valid. Kemungkinan perlu penyesuaian kecil saat build.
+- Menu SKINS membuka layar Account (tempat Skins & Capes Studio), karena Zynz tidak punya layar skin terpisah seperti Cubiq.
+- Tinggi panel peluncuran dan posisi stage pemain perkiraan; cek visual di perangkat landscape sempit.
+- Tidak ada suara klik (Cubiq punya `MinecraftSoundHelper`, Zynz tidak).
