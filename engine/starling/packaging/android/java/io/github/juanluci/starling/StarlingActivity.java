@@ -207,6 +207,19 @@ public class StarlingActivity extends NativeActivity {
         });
     }
 
+    /** Zynz Launcher: hold the NDK input queue so the Zynz overlay can send real keys and mouse (ZynzInputInjector). */
+    @Override
+    public void onInputQueueCreated(android.view.InputQueue queue) {
+        super.onInputQueueCreated(queue);
+        ZynzInputInjector.setQueue(queue);
+    }
+
+    @Override
+    public void onInputQueueDestroyed(android.view.InputQueue queue) {
+        ZynzInputInjector.clearQueue(queue);
+        super.onInputQueueDestroyed(queue);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         StartupRecovery.begin(this);
@@ -336,6 +349,11 @@ public class StarlingActivity extends NativeActivity {
                 }
             }
         });
+    }
+
+    /** Zynz Launcher: the game holds the pointer (in a world); false on the engine's own menus. Read by the overlay by reflection. */
+    public boolean isPointerWanted() {
+        return pointerWanted;
     }
 
     @Override

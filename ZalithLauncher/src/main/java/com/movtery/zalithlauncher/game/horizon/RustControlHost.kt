@@ -22,7 +22,13 @@ import android.content.Intent
 import android.widget.Toast
 import android.os.Handler
 import android.os.Looper
+import android.graphics.PixelFormat
+import android.view.Gravity
+import android.view.MotionEvent
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.FrameLayout
+import com.movtery.zalithlauncher.game.input.EfficientAndroidLWJGLKeycode
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -127,6 +133,86 @@ class RustControlHost(
         )
     }.getOrNull()
 
+    // ----- jalur keyboard + mouse asli (cara Cubiq: event Android masuk ke antrean input NativeActivity) -----
+    private val injector: Class<*>? = runCatching {
+        Class.forName("io.github.juanluci.starling.ZynzInputInjector")
+    }.getOrNull()
+    private fun injectorMethod(name: String, vararg types: Class<*>) =
+        runCatching { injector?.getMethod(name, *types) }.getOrNull()
+    private val mAvailable = injectorMethod("available")
+    private val mKey = injectorMethod("key", Int::class.javaPrimitiveType!!, Boolean::class.javaPrimitiveType!!)
+    private val mButton = injectorMethod("mouseButton", Int::class.javaPrimitiveType!!, Boolean::class.javaPrimitiveType!!)
+    private val mMove = injectorMethod("mouseMove", Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
+    private val mScroll = injectorMethod("scroll", Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
+    private val mRelease = injectorMethod("releaseMouse")
+    private val glfwCodes = HashMap<String, Int>()
+    private var panel: FrameLayout? = null
+    private var panelParams: WindowManager.LayoutParams? = null
+    private var panelActive = true
+    private val syncPanel = object : Runnable {
+        override fun run() {
+            applyPanelState()
+            ui.postDelayed(this, 200L)
+        }
+    }
+
+    /**
+     * Overlay hanya aktif di dalam dunia (mesin memegang pointer) atau saat Game Menu/editor terbuka. Di menu
+     * mesin sendiri (Singleplayer, Options, dll.) panel tidak menangkap sentuhan dan disembunyikan, supaya
+     * tombol menu mesin tetap bisa ditekan.
+     */
+    private fun applyPanelState() {
+        val c = panel ?: return
+        val p = panelParams ?: return
+        val wanted = runCatching { activity.javaClass.getMethod("isPointerWanted").invoke(activity) as? Boolean }
+            .getOrNull() ?: true
+        val active = wanted || menuState == MenuState.SHOW || editorVm != null
+        if (active == panelActive) return
+        panelActive = active
+        if (!active) releaseAll()
+        val base = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        p.flags = if (active) base else base or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        c.visibility = if (active) android.view.View.VISIBLE else android.view.View.INVISIBLE
+        runCatching {
+            (activity.getSystemService(android.content.Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(c, p)
+        }
+    }
+
+    /** True bila mesin memegang antrean input: tombol dikirim sebagai keyboard/mouse, bukan gamepad. */
+    private fun kbd(): Boolean =
+        mKey != null && runCatching { mAvailable?.invoke(null) as? Boolean }.getOrNull() == true
+
+    private fun glfwCode(name: String): Int = glfwCodes.getOrPut(name) {
+        runCatching {
+            Class.forName("com.movtery.inputmap.keycodes.LwjglGlfwKeycode").getField(name).getInt(null)
+        }.getOrDefault(-1)
+    }
+
+    private fun sendKey(name: String, pressed: Boolean) {
+        val button = when (name) {
+            "GLFW_MOUSE_BUTTON_LEFT" -> 1
+            "GLFW_MOUSE_BUTTON_RIGHT" -> 2
+            "GLFW_MOUSE_BUTTON_MIDDLE" -> 4
+            else -> 0
+        }
+        if (button != 0) {
+            runCatching { mButton?.invoke(null, button, pressed) }
+            return
+        }
+        val glfw = glfwCode(name)
+        if (glfw < 0) return
+        val android = EfficientAndroidLWJGLKeycode.getSdlAndroidKeycode(glfw)
+        if (android > 0) runCatching { mKey?.invoke(null, android, pressed) }
+    }
+
+    private fun mouseLook(dx: Float, dy: Float) {
+        runCatching { mMove?.invoke(null, dx, dy) }
+    }
+
+    private fun wheel(v: Float) {
+        runCatching { mScroll?.invoke(null, 0f, v) }
+    }
+
     /** Berkas layout kontrol yang dipakai Zynz untuk versi terpilih (atau pilihan global), null bila tidak ada. */
     private fun findLayoutFile(): File? {
         val fromVersion = runCatching { VersionsManager.currentVersion.value?.getControlPath() }.getOrNull()
@@ -149,7 +235,7 @@ class RustControlHost(
         if (view != null) return observable != null
         val file = findLayoutFile()
         layoutFile = file
-        observable = if (pad == null) null else file?.let { loadObservable(it) }
+        observable = if (pad == null && injector == null) null else file?.let { loadObservable(it) }
         val handler = EventHandler { event, pressed -> onEvent(event, pressed) }
         val occupied = HashSet<PointerId>()
         val density = activity.resources.displayMetrics.density
@@ -205,7 +291,7 @@ class RustControlHost(
                                                     if (!change.pressed) break
                                                     val d = change.position - change.previousPosition
                                                     if (d != Offset.Zero) {
-                                                        look(d.x / sensitivity, -d.y / sensitivity, schedule = true)
+                                                        if (kbd()) mouseLook(d.x * 0.6f, d.y * 0.6f) else look(d.x / sensitivity, -d.y / sensitivity, schedule = true)
                                                         change.consume()
                                                     }
                                                 }
@@ -282,11 +368,67 @@ class RustControlHost(
             }
         }
         view = compose
-        activity.addContentView(
-            compose,
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        )
+        if (!attachPanel(compose, host)) {
+            activity.addContentView(
+                compose,
+                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+        }
         return observable != null
+    }
+
+    /**
+     * Cara Cubiq (HorizonActivity.attachOverlayIfNeeded): Compose dipasang sebagai jendela
+     * TYPE_APPLICATION_PANEL milik window activity, tidak fokus, bukan lewat addContentView pada
+     * NativeActivity yang view-nya dikuasai native. False bila token window belum ada / gagal.
+     */
+    private fun attachPanel(compose: ComposeView, host: HostOwner): Boolean {
+        val token = activity.window?.decorView?.windowToken ?: return false
+        return runCatching {
+            val wm = activity.getSystemService(android.content.Context.WINDOW_SERVICE) as WindowManager
+            val container = object : FrameLayout(activity) {
+                // Semua sentuhan di panel diproses overlay (area lihat menutup layar penuh).
+                override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+                    super.dispatchTouchEvent(ev)
+                    return true
+                }
+            }
+            container.setViewTreeLifecycleOwner(host)
+            container.setViewTreeSavedStateRegistryOwner(host)
+            container.addView(
+                compose,
+                FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            )
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                this.token = token
+                gravity = Gravity.FILL
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+            wm.addView(container, params)
+            panel = container
+            panelParams = params
+            panelActive = true
+            ui.removeCallbacks(syncPanel)
+            ui.postDelayed(syncPanel, 200L)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun detachPanel() {
+        val container = panel ?: return
+        panel = null
+        panelParams = null
+        ui.removeCallbacks(syncPanel)
+        runCatching {
+            container.removeAllViews()
+            (activity.getSystemService(android.content.Context.WINDOW_SERVICE) as WindowManager).removeView(container)
+        }
     }
 
     fun hide() {
@@ -300,6 +442,8 @@ class RustControlHost(
         push()
         menuState = MenuState.NONE
         editorVm = null
+        runCatching { mRelease?.invoke(null) }
+        detachPanel()
         view?.let { v ->
             runCatching { (v.parent as? ViewGroup)?.removeView(v) }
         }
@@ -364,6 +508,7 @@ class RustControlHost(
         pulse = 0
         lookX = 0f
         lookY = 0f
+        runCatching { mRelease?.invoke(null) }
         push()
     }
 
@@ -384,6 +529,12 @@ class RustControlHost(
     }
 
     private fun key(name: String, pressed: Boolean) {
+        if (kbd()) {
+            // Jalur Cubiq: keyboard/mouse asli, tanpa gamepad virtual.
+            if (pressed) keys.add(name) else keys.remove(name)
+            sendKey(name, pressed)
+            return
+        }
         when (name) {
             "GLFW_MOUSE_BUTTON_LEFT" -> triggerRight = pressed
             "GLFW_MOUSE_BUTTON_RIGHT" -> triggerLeft = pressed
@@ -407,6 +558,10 @@ class RustControlHost(
     }
 
     private fun hotbarStep(dir: Int) {
+        if (kbd()) {
+            wheel(-dir.toFloat())
+            return
+        }
         slot = (slot + dir).coerceIn(1, 9)
         pulseButton(if (dir > 0) RB else LB, 0L)
     }
@@ -428,6 +583,7 @@ class RustControlHost(
     private fun down(name: String) = name in keys
 
     private fun push() {
+        if (kbd()) return
         var buttons = pulse
         var lx = 0f
         var ly = 0f
