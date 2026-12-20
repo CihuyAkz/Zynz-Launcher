@@ -152,7 +152,7 @@ class RustControlHost(
                                 while (true) {
                                     val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                                     if (!change.pressed) break
-                                    val d = change.positionChange()
+                                    val d = change.position - change.previousPosition
                                     if (d != Offset.Zero) {
                                         look(d.x / sensitivity, -d.y / sensitivity, schedule = true)
                                         change.consume()
