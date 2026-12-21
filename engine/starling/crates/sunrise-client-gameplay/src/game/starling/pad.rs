@@ -129,6 +129,10 @@ impl crate::game::ClientGame<'_> {
     /// Once per loop iteration, after the touch frame: the pad's edges to the mappings, and the
     /// right stick's turn.
     pub(in crate::game) fn pad_frame(&mut self, event_loop: &dyn EventLoopCtl) {
+        // Zynz Launcher: whether the player is in a world, for the launcher's overlay. It is set here, at the top of
+        // every loop iteration, because the touch frame (mobile_controls) returns early in a Zynz build.
+        #[cfg(target_os = "android")]
+        sunrise_client::android::set_in_world(!self.pad_in_menu());
         let enabled = self.client.settings.controller.enabled;
         // Sunrise's controllers mod plays the phone's controllers when it is on (its
         // hardware/starling.rs, crates/starling-pad-bridge): this pad keeps the touch controls,

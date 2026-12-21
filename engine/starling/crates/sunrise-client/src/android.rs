@@ -1279,7 +1279,7 @@ pub use input::{MouseEvent, keyboard_used, pad_state, take_mouse_events, zynz_pa
 
 /// Zynz Launcher: the player is in a world with no screen or title over it (the game's own `pad_in_menu` is false).
 /// The overlay shows only then, so the engine's own menus stay touchable.
-static IN_WORLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static IN_WORLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
 pub fn set_in_world(on: bool) {
     IN_WORLD.store(on, std::sync::atomic::Ordering::Relaxed);

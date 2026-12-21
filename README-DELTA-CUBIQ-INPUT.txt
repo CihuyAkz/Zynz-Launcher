@@ -40,3 +40,11 @@ Navigasi selalu tampil (seperti Cubiq):
 - Tombol kontrol + area lihat hanya dirender di dalam dunia (atau saat Game Menu terbuka).
 - Sentuhan yang tidak mengenai navigasi/kontrol diteruskan ke antrean input mesin sebagai sentuhan layar
   (ZynzInputInjector.touch), mirip PassthroughOverlayLayout Cubiq, jadi tombol menu mesin tetap bisa ditekan.
+
+Perbaikan tombol hanya muncul saat Game Menu ditekan + tombol tidak berfungsi:
+- Sinyal "di dalam dunia" sebelumnya diisi di mobile_controls (frame sentuh) yang di build Zynz keluar lebih awal, jadi
+  selalu false dan kontrol hanya terlihat saat Game Menu terbuka. Sekarang diisi di awal pad_frame (tiap iterasi loop),
+  nilai awal true. PERLU build ulang mesin Rust.
+- Tombol tidak berfungsi: refleksi InputQueue (API tersembunyi) diblokir Android. Ditambah dependensi
+  org.lsposed.hiddenapibypass:hiddenapibypass:4.3 di ZalithLauncher/build.gradle.kts dan unseal di init RustControlHost,
+  seperti Cubiq. Log tag "ZynzInput" mencatat bila jalur input gagal.

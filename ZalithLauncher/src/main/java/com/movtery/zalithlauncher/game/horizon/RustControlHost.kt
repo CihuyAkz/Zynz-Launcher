@@ -134,6 +134,14 @@ class RustControlHost(
     }.getOrNull()
 
     // ----- jalur keyboard + mouse asli (cara Cubiq: event Android masuk ke antrean input NativeActivity) -----
+    init {
+        // Seperti HorizonActivity.unsealHiddenApis (Cubiq): tanpa ini refleksi InputQueue diblokir Android 9+.
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions("L")
+            }
+        }.onFailure { android.util.Log.w("ZynzInput", "Hidden API unseal failed: ${it.message}") }
+    }
     private val injector: Class<*>? = runCatching {
         Class.forName("io.github.juanluci.starling.ZynzInputInjector")
     }.getOrNull()

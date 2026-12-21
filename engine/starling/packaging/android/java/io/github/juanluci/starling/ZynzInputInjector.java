@@ -191,6 +191,8 @@ public final class ZynzInputInjector {
             // no route left
         }
         broken = true;
+        android.util.Log.w("ZynzInput", "no route to the input queue: sendInputEvent=" + (sendInputEvent != null)
+                + " mPtr=" + (ptrField != null) + " nativeKey=" + (nativeSendKey != null));
         return false;
     }
 
