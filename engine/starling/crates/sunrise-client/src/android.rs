@@ -1277,6 +1277,18 @@ mod input {
 
 pub use input::{MouseEvent, keyboard_used, pad_state, take_mouse_events, zynz_pad};
 
+/// Zynz Launcher: the player is in a world with no screen or title over it (the game's own `pad_in_menu` is false).
+/// The overlay shows only then, so the engine's own menus stay touchable.
+static IN_WORLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_in_world(on: bool) {
+    IN_WORLD.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn in_world() -> bool {
+    IN_WORLD.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Zynz Launcher: the overlay is up (`ZynzPad.onOverlay`): the engine's own touch controls stay
 /// hidden, and with it gone the virtual controller is let go of.
 pub fn zynz_overlay(on: bool) {

@@ -28,3 +28,15 @@ Perbaikan "navigasi tidak muncul sama sekali":
 - Panel tidak menangkap sentuhan dan disembunyikan saat mesin tidak memegang pointer (menu utama/Options Rust), supaya
   tombol menu mesin (seperti di layar utama Sunrise) tetap bisa ditekan; aktif lagi di dalam dunia atau saat Game Menu terbuka.
   StarlingActivity.isPointerWanted() dibaca lewat refleksi tiap 200 ms.
+
+Perbaikan "muncul sebentar lalu hilang":
+- Penyebab: panel disembunyikan bila mesin tidak memegang pointer, padahal di layar sentuh mesin tidak pernah menangkap pointer
+  (hanya mode keyboard+mouse yang menangkapnya). Sekarang sinyalnya "sedang di dalam dunia" dari mesin:
+  android.rs set_in_world/in_world, diisi tiap frame di mobile_controls/mod.rs (!pad_in_menu), dibaca lewat JNI
+  ZynzPad.onInWorld -> ZynzPad.inWorld() -> RustControlHost. PERLU build ulang mesin Rust (libnya berubah).
+
+Navigasi selalu tampil (seperti Cubiq):
+- Panel overlay selalu tampil dan bisa disentuh. Bola Game Menu dan menu selalu ada, juga di menu mesin.
+- Tombol kontrol + area lihat hanya dirender di dalam dunia (atau saat Game Menu terbuka).
+- Sentuhan yang tidak mengenai navigasi/kontrol diteruskan ke antrean input mesin sebagai sentuhan layar
+  (ZynzInputInjector.touch), mirip PassthroughOverlayLayout Cubiq, jadi tombol menu mesin tetap bisa ditekan.

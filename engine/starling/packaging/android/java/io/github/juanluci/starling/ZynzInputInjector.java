@@ -99,6 +99,16 @@ public final class ZynzInputInjector {
         return mouse(MotionEvent.ACTION_SCROLL, 0f, 0f, h, v);
     }
 
+    /** A touch the overlay did not take (the engine's own menus), passed on as a plain touch-screen event. */
+    public static boolean touch(MotionEvent src) {
+        if (!available()) {
+            return false;
+        }
+        MotionEvent copy = MotionEvent.obtain(src);
+        copy.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        return post(copy);
+    }
+
     /** Lets go of every key and button the overlay holds (menu opened, overlay hidden). */
     public static void releaseMouse() {
         int held;

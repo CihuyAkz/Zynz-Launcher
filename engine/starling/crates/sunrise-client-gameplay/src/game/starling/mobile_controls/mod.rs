@@ -298,6 +298,8 @@ impl crate::game::ClientGame<'_> {
             .replace(now)
             .map_or(0., |at| now.duration_since(at).as_secs_f32().min(0.2));
         let in_menu = self.pad_in_menu();
+        #[cfg(target_os = "android")]
+        sunrise_client::android::set_in_world(!in_menu);
         // The F3+F4 switcher opens while F3 is held and picks the mode when F3 is let go: going
         // into it lets go of nothing, else the cancelled F3 closed it the next frame (#461).
         if self

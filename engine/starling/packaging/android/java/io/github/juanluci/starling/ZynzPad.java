@@ -49,6 +49,17 @@ public final class ZynzPad {
         }
     }
 
+    /** The player is in a world with no menu over it. True when the engine lacks the method (the overlay then stays up). */
+    public static boolean inWorld() {
+        try {
+            return onInWorld();
+        } catch (UnsatisfiedLinkError e) {
+            return true;
+        }
+    }
+
+    private static native boolean onInWorld();
+
     private static native void onOverlay(boolean on);
 
     private static native void onPad(int buttons, float leftX, float leftY, float rightX,

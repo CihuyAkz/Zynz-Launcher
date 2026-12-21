@@ -145,10 +145,14 @@ class RustControlHost(
     private val mMove = injectorMethod("mouseMove", Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
     private val mScroll = injectorMethod("scroll", Float::class.javaPrimitiveType!!, Float::class.javaPrimitiveType!!)
     private val mRelease = injectorMethod("releaseMouse")
+    private val mTouch = injectorMethod("touch", MotionEvent::class.java)
+    private val mInWorld = runCatching {
+        Class.forName("io.github.juanluci.starling.ZynzPad").getMethod("inWorld")
+    }.getOrNull()
     private val glfwCodes = HashMap<String, Int>()
     private var panel: FrameLayout? = null
     private var panelParams: WindowManager.LayoutParams? = null
-    private var panelActive = true
+    private var worldActive by mutableStateOf(true)
     private val syncPanel = object : Runnable {
         override fun run() {
             applyPanelState()
@@ -157,25 +161,16 @@ class RustControlHost(
     }
 
     /**
-     * Overlay hanya aktif di dalam dunia (mesin memegang pointer) atau saat Game Menu/editor terbuka. Di menu
-     * mesin sendiri (Singleplayer, Options, dll.) panel tidak menangkap sentuhan dan disembunyikan, supaya
-     * tombol menu mesin tetap bisa ditekan.
+     * Seperti Cubiq: navigasi (bola Game Menu, menu) SELALU tampil. Hanya tombol kontrol dan area lihat yang
+     * khusus di dalam dunia; di menu mesin sendiri keduanya dilepas, dan sentuhan yang tidak mengenai
+     * navigasi diteruskan ke mesin (lihat attachPanel), sehingga menu mesin tetap bisa ditekan.
      */
     private fun applyPanelState() {
-        val c = panel ?: return
-        val p = panelParams ?: return
-        val wanted = runCatching { activity.javaClass.getMethod("isPointerWanted").invoke(activity) as? Boolean }
-            .getOrNull() ?: true
-        val active = wanted || menuState == MenuState.SHOW || editorVm != null
-        if (active == panelActive) return
-        panelActive = active
-        if (!active) releaseAll()
-        val base = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        p.flags = if (active) base else base or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        c.visibility = if (active) android.view.View.VISIBLE else android.view.View.INVISIBLE
-        runCatching {
-            (activity.getSystemService(android.content.Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(c, p)
-        }
+        if (panel == null) return
+        val wanted = runCatching { mInWorld?.invoke(null) as? Boolean }.getOrNull() ?: true
+        if (wanted == worldActive) return
+        worldActive = wanted
+        if (!wanted) releaseAll()
     }
 
     /** True bila mesin memegang antrean input: tombol dikirim sebagai keyboard/mouse, bukan gamepad. */
@@ -265,7 +260,7 @@ class RustControlHost(
                         )
                     } else {
                         val obs = observable
-                        if (obs != null) {
+                        if (obs != null && (worldActive || menuState == MenuState.SHOW)) {
                             ControlBoxLayout(
                                 modifier = Modifier.fillMaxSize(),
                                 observedLayout = obs,
@@ -387,9 +382,18 @@ class RustControlHost(
         return runCatching {
             val wm = activity.getSystemService(android.content.Context.WINDOW_SERVICE) as WindowManager
             val container = object : FrameLayout(activity) {
-                // Semua sentuhan di panel diproses overlay (area lihat menutup layar penuh).
+                private var forwarding = false
+
+                // Seperti PassthroughOverlayLayout Cubiq: sentuhan yang tidak mengenai navigasi atau kontrol
+                // diteruskan ke antrean input mesin sebagai sentuhan layar biasa.
                 override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-                    super.dispatchTouchEvent(ev)
+                    if (ev.actionMasked == MotionEvent.ACTION_DOWN) forwarding = false
+                    if (!forwarding) {
+                        val handled = super.dispatchTouchEvent(ev)
+                        if (handled || ev.actionMasked != MotionEvent.ACTION_DOWN) return true
+                        forwarding = true
+                    }
+                    runCatching { mTouch?.invoke(null, ev) }
                     return true
                 }
             }
@@ -413,7 +417,7 @@ class RustControlHost(
             wm.addView(container, params)
             panel = container
             panelParams = params
-            panelActive = true
+            worldActive = true
             ui.removeCallbacks(syncPanel)
             ui.postDelayed(syncPanel, 200L)
             true

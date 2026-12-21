@@ -345,6 +345,15 @@ extern "system" fn Java_io_github_juanluci_starling_ZynzPad_onPad(
     );
 }
 
+/// Zynz Launcher: `ZynzPad.onInWorld`, whether the player is in a world (no menu or title over it).
+#[unsafe(no_mangle)]
+extern "system" fn Java_io_github_juanluci_starling_ZynzPad_onInWorld(
+    _env: *mut std::ffi::c_void,
+    _class: *mut std::ffi::c_void,
+) -> u8 {
+    u8::from(sunrise_client::android::in_world())
+}
+
 /// Zynz Launcher: `ZynzPad.onOverlay`, the overlay shown (1) or put away (0).
 #[unsafe(no_mangle)]
 extern "system" fn Java_io_github_juanluci_starling_ZynzPad_onOverlay(
